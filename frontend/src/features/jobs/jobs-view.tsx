@@ -16,35 +16,55 @@ import { getJob, listJobs } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
 import type { Job, JobLink } from "@/lib/api/types"
 import { useOnline } from "@/lib/hooks"
+import { cn } from "@/lib/utils"
 import { JobBanners } from "./job-banners"
-import { JobCard } from "./job-card"
 import { JobDetail } from "./job-detail"
 import { JobPanel } from "./job-panel"
+import { JobRow } from "./job-row"
 import { JobsToolbar } from "./jobs-toolbar"
+import { roundFirstRow, roundLastRow } from "./list-corners"
 import { rememberOpened } from "./opened-jobs"
 import { activeFilterCount, emptyFilters, useJobFilters } from "./use-job-filters"
 import { useRefresh } from "./use-refresh"
 
 function Skeletons() {
   return (
-    <div aria-busy="true" aria-label="Loading jobs" className="grid gap-3">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex items-start justify-between rounded-xl border bg-card p-5">
-          <div className="grid w-2/3 gap-3">
-            <Skeleton className="h-[18px] w-1/2" />
-            <Skeleton className="h-3.5 w-1/3" />
-            <Skeleton className="h-3.5 w-full" />
+    <div aria-busy="true" aria-label="Loading jobs" className="overflow-hidden rounded-xl border bg-card">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="grid grid-cols-[36px_minmax(0,1fr)_40px] gap-3.5 border-t px-4 py-3.5 first:border-t-0">
+          <Skeleton className="size-9 rounded-[9px]" />
+          <div className="grid gap-2">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-3 w-full" />
           </div>
-          <Skeleton className="size-[54px] rounded-full" />
+          <Skeleton className="size-10 rounded-full" />
         </div>
       ))}
     </div>
   )
 }
 
+/** Bands used when sorting by best match. Unscored jobs fall in the last one. */
+export const BANDS = [
+  { name: "Strong match", range: "85 and up", min: 85 },
+  { name: "Good match", range: "75 to 84", min: 75 },
+  { name: "Other matches", range: "below 75", min: -1 },
+]
+
+export function groupByScore(jobs: Job[]) {
+  return BANDS.map((band, i) => ({
+    ...band,
+    jobs: jobs.filter((j) => {
+      const score = j.score?.value ?? 0
+      return score >= band.min && (i === 0 || score < BANDS[i - 1]!.min)
+    }),
+  })).filter((band) => band.jobs.length)
+}
+
 export function JobsView() {
   const client = useQueryClient()
-  const { filters, selectedId, setFilters, openJob, closeJob } = useJobFilters()
+  const { filters, selectedId, setFilters, openJob, selectJob, closeJob } = useJobFilters()
   const { mark } = useJobActions()
   const online = useOnline()
   const refresh = useRefresh()
@@ -134,33 +154,54 @@ export function JobsView() {
       </EmptyState>
     )
   } else {
+    const row = (job: Job) => (
+      <li key={job.id}>
+        <JobRow job={job} selected={job.id === selectedId} offline={!online} onSelect={() => openJob(job.id)} {...actions(job)} />
+      </li>
+    )
     body = (
-      <>
-        <p role="status" className="text-xs text-muted-foreground">
-          Showing {items.length} of {meta?.total ?? items.length} {meta?.total === 1 ? "job" : "jobs"} · {filters.sort === "newest" ? "newest first" : "best match first"}
-        </p>
-        <ul className="grid gap-3">
-          {items.map((job) => (
-            <li key={job.id}>
-              <JobCard job={job} selected={job.id === selectedId} offline={!online} onSelect={() => openJob(job.id)} {...actions(job)} />
-            </li>
-          ))}
-        </ul>
-        {list.hasNextPage && (
-          <Button variant="outline" className="justify-self-center" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-            {list.isFetchingNextPage && <Spinner />}
-            Load more
-          </Button>
+      <section aria-label="Job results" className="overflow-clip rounded-xl border bg-card shadow-sm">
+        {filters.sort === "newest" ? (
+          <ul className={cn(roundFirstRow, !list.hasNextPage && roundLastRow)}>{items.map(row)}</ul>
+        ) : (
+          groupByScore(items).map((band, i, bands) => (
+            <div key={band.name} className="border-t first:border-t-0">
+              {/* Stays under the page title while its jobs scroll past. */}
+              <h2 className="sticky top-[68px] z-[2] flex items-center gap-2 bg-muted px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                <b className="text-foreground">{band.name}</b> · {band.range}
+                <span className="font-mono font-medium tracking-normal">{band.jobs.length}</span>
+              </h2>
+              <ul className={cn(i === bands.length - 1 && !list.hasNextPage && roundLastRow)}>{band.jobs.map(row)}</ul>
+            </div>
+          ))
         )}
-      </>
+        {list.hasNextPage && (
+          <div className="flex justify-center border-t p-3.5">
+            <Button variant="outline" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
+              {list.isFetchingNextPage && <Spinner />}
+              Load more
+            </Button>
+          </div>
+        )}
+      </section>
     )
   }
 
+  // "4 of 20" and previous / next move through the jobs loaded so far.
+  const at = selected ? items.findIndex((j) => j.id === selected.id) : -1
+  const step = (to: number) => (items[to] ? () => selectJob(items[to]!.id) : undefined)
+  const position = at >= 0 ? { index: at, total: items.length, onPrevious: step(at - 1), onNext: step(at + 1) } : undefined
+  const total = meta?.total ?? items.length
+
   return (
-    <div className="flex">
-      <div className="min-w-0 flex-1">
-        <PageHeader title="Jobs" />
-        <div className="grid max-w-[880px] content-start gap-4 px-4 pb-4 md:px-8 md:pb-6">
+    <div className="flex min-[1100px]:h-svh">
+      {/* `relative` keeps screen-reader-only text inside this scroll box. */}
+      <div className="thin-scrollbar relative min-w-0 flex-1 min-[1100px]:overflow-y-auto">
+        <PageHeader
+          title="Jobs"
+          subtitle={items.length ? `Showing ${items.length} of ${total} ${total === 1 ? "job" : "jobs"} · ${filters.sort === "newest" ? "newest first" : "best match first"}` : undefined}
+        />
+        <div className="grid content-start gap-3.5 px-4 pb-6 md:px-7">
           <JobsToolbar
             filters={filters}
             meta={meta}
@@ -179,8 +220,20 @@ export function JobsView() {
         </div>
       </div>
 
-      <JobPanel open={Boolean(selected)} title={selected?.title} onClose={closeJob}>
-        {(full) => selected && <JobDetail job={selected} full={full} offline={!online} onClose={closeJob} {...actions(selected)} />}
+      <JobPanel
+        open={Boolean(selected)}
+        title={selected?.title}
+        onClose={closeJob}
+        empty={
+          items.length ? (
+            <div className="grid justify-items-center gap-1.5 px-5 py-10 text-center text-[13px] text-muted-foreground">
+              <strong className="text-sm text-foreground">Select a job</strong>
+              Its score, skills and description appear here.
+            </div>
+          ) : undefined
+        }
+      >
+        {(full) => selected && <JobDetail key={selected.id} job={selected} full={full} offline={!online} position={position} onClose={closeJob} {...actions(selected)} />}
       </JobPanel>
     </div>
   )

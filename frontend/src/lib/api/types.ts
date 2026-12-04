@@ -82,6 +82,23 @@ export type JobList = {
   }
 }
 
+type Counted = { label: string; count: number }[]
+export type Dashboard = {
+  weeks: { start: string; found: number; applied: number }[]
+  firstWeek: boolean
+  totalJobs: number
+  aiScored: number
+  average: number | null
+  averagePreviously: number | null
+  appliedTotal: number
+  strong: { minScore: number; count: number; top: Job[] }
+  spread: { below50: number; from50: number; from75: number }
+  missingSkills: Counted
+  cities: Counted
+  sources: Counted
+  searches: { used: number; limit: number; resetsOn: string }
+}
+
 export type JobCounts = { jobs: number; applied: number; dismissed: number }
 export type Facet = { value: string; count: number }
 export type JobFacets = { total: number; locations: Facet[]; workModes: Facet[]; sources: Facet[] }

@@ -39,6 +39,10 @@
   --brand-ink: #0a5c47;
   --border-strong: #7f8691;
   --track: #e5e7eb;
+  /* Dashboard charts: one hue, light to strong (checked against the card colour). */
+  --db-lo: #7cc4ac;
+  --db-mid: #3f9f83;
+  --db-hi: #0b7a5e;
   --primary-hover: #2b3038;
   --destructive-foreground: #ffffff;
   --destructive-soft: #fdeceb;
@@ -98,6 +102,9 @@
   --brand-ink: #86ebcd;
   --border-strong: #6f7681;
   --track: #2a2e34;
+  --db-lo: #24584a;
+  --db-mid: #2c9a7c;
+  --db-hi: #3dd6a8;
   --primary-hover: #d4d8de;
   --destructive-foreground: #2a0703;
   --destructive-soft: #361714;
@@ -271,4 +278,10 @@ button:disabled {
 }
 button[aria-busy="true"] {
   cursor: progress;
+}
+
+/* Slim scrollbars for scroll areas that sit side by side. */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }

@@ -1,3 +1,4 @@
+import { dashboardSchema } from "../../modules/dashboard/dashboard.schema";
 import { z } from "zod";
 import { healthPaths } from "../../modules/health/health.openapi";
 import { cityListSchema } from "../../modules/locations/locations.schema";
@@ -115,6 +116,7 @@ const apiPaths = {
     get: operation({ tag: "Preferences", summary: "Get preferences", responses: { 200: ok("Preferences", preferences) } }),
     put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),
   },
+  "/dashboard": { get: operation({ tag: "Dashboard", summary: "Search progress and what to do next, counted from saved data", responses: { 200: ok("Dashboard", toSchema(dashboardSchema)), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs": { get: operation({ tag: "Jobs", summary: "Matched jobs", parameters: listParameters, responses: { 200: ok("Page of jobs", toSchema(jobListSchema)), 400: fail("Invalid query"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs/counts": { get: operation({ tag: "Jobs", summary: "Counts for the navigation", responses: { 200: ok("Counts", toSchema(jobCountsSchema)) } }) },
   "/jobs/facets": { get: operation({ tag: "Jobs", summary: "Filter options with counts", parameters: listParameters.slice(0, 5), responses: { 200: ok("Options", toSchema(jobFacetsSchema)), 409: fail("PROFILE_NOT_CONFIRMED") } }) },

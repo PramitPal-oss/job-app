@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 
+import { splitDescription } from "@/features/jobs/about-role"
+import { groupByScore } from "@/features/jobs/jobs-view"
+import { sampleJobs } from "@/mocks/data"
 import { cvFileError } from "@/components/shared/drop-zone"
 import { parseFilters } from "@/features/jobs/use-job-filters"
 import { toPreferencesInput, toProfileForm, toProfileInput, preferencesFormSchema } from "@/features/profile/schemas"
@@ -12,6 +15,18 @@ describe("formatting and safety", () => {
     const now = new Date("2026-12-04T12:00:00Z")
     expect(jobDate({ postedAt: "2026-12-02T12:00:00Z", firstSeenAt: "2026-12-04T12:00:00Z" }, now)).toBe("Posted 2 days ago")
     expect(jobDate({ postedAt: null, firstSeenAt: "2026-12-04T11:00:00Z" }, now)).toBe("Found today")
+  })
+
+  it("turns leading label lines into a table, and nothing else", () => {
+    const { facts, rest } = splitDescription("Role: Engineer\n\nTeam: Product\nWe build things: fast.\n- One")
+    expect(facts).toEqual([["Role", "Engineer"], ["Team", "Product"]])
+    expect(rest).toBe("We build things: fast.\n- One")
+    expect(splitDescription("About us: one line only\nMore text").facts).toEqual([])
+  })
+
+  it("groups jobs into score bands without losing any", () => {
+    const groups = groupByScore(sampleJobs())
+    expect(groups.map((g) => [g.name, g.jobs.length])).toEqual([["Strong match", 1], ["Good match", 1], ["Other matches", 2]])
   })
 
   it("allows only http links", () => {

@@ -43,6 +43,8 @@ export function useJobFilters() {
     setFilters: (patch: Partial<JobFilters>) => router.replace(url({ ...filters, ...patch }, selectedId), { scroll: false }),
     // Opening pushes, so the browser's Back closes the details on a phone.
     openJob: (id: string) => router.push(url(filters, id), { scroll: false }),
+    // Moving to a neighbour replaces, so Back still closes the details in one step.
+    selectJob: (id: string) => router.replace(url(filters, id), { scroll: false }),
     closeJob: () => router.replace(url(filters, null), { scroll: false }),
   }
 }

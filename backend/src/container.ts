@@ -8,6 +8,7 @@ import { AiAllowance } from "./modules/ai/ai-allowance";
 import { AiService } from "./modules/ai/ai.service";
 import { OtpService } from "./modules/auth/otp.service";
 import { TokenService } from "./modules/auth/token.service";
+import { DashboardService } from "./modules/dashboard/dashboard.service";
 import { FetchService } from "./modules/jobs/fetch.service";
 import { IngestService } from "./modules/jobs/ingest.service";
 import { JobsService } from "./modules/jobs/jobs.service";
@@ -64,6 +65,7 @@ export function createServices({ env, logger, db, redis, mailer, aiClient, jobPr
     allowance,
     refresh: new RefreshService(db, redis, fetcher, scoring, queue, env.REFRESH_COOLDOWN_SECONDS),
     tracking: new TrackingService(db, jobs),
+    dashboard: new DashboardService(db, fetcher),
   };
 }
 

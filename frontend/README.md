@@ -24,7 +24,7 @@ To see error states, set `localStorage["jt-mock-scenario"]` to `ai-limit`, `sear
 ## Layout
 - `src/app`: routes only
 - `src/features/<feature>`: auth, onboarding, profile, jobs, tracking, settings, theme
-- `src/components/shared`: ScoreBadge, SkillChips, ChipInput, DropZone, EmptyState, SourcePicker, UsageMeter
+- `src/components/shared`: ScoreBadge, SkillChips, ChipInput, DropZone, EmptyState, SourcePicker
 - `src/components/ui`: shadcn components
 - `src/lib/api`: typed client and types (mirrors ../API_CONTRACT.md)
 - `src/mocks`: MSW handlers

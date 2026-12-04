@@ -188,6 +188,31 @@ export const handlers = [
       })
     )
   }),
+  http.get(url("/dashboard"), () => {
+    const jobs = state.jobs
+    const score = (j: Job) => j.score?.value ?? 0
+    const strong = jobs.filter((j) => score(j) >= 75 && !state.status[j.id]).sort((a, b) => score(b) - score(a))
+    const applied = Object.values(state.status).filter((s) => s.status === "applied").length
+    const monday = new Date()
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+    const found = [22, 31, 18, 27, 35, 24, 29, jobs.length]
+    const labelled = (values: string[]) => counted(values).map(({ value, count }) => ({ label: value, count }))
+    return HttpResponse.json({
+      weeks: found.map((n, i) => ({ start: new Date(monday.getTime() - (7 - i) * 7 * 86_400_000).toISOString().slice(0, 10), found: n, applied: i === 7 ? applied : [1, 0, 2, 3, 1, 4, 2][i] })),
+      firstWeek: false,
+      totalJobs: jobs.length,
+      aiScored: jobs.filter((j) => j.score?.kind === "ai").length,
+      average: jobs.length ? Math.round(jobs.reduce((sum, j) => sum + score(j), 0) / jobs.length) : null,
+      averagePreviously: 72,
+      appliedTotal: 13 + applied,
+      strong: { minScore: 75, count: strong.length, top: strong.slice(0, 5) },
+      spread: { below50: jobs.filter((j) => score(j) < 50).length, from50: jobs.filter((j) => score(j) >= 50 && score(j) < 75).length, from75: jobs.filter((j) => score(j) >= 75).length },
+      missingSkills: labelled(jobs.flatMap((j) => j.missingSkills)),
+      cities: labelled(jobs.flatMap((j) => (j.location ? [j.location] : []))),
+      sources: labelled(jobs.flatMap((j) => j.sources.map((s) => s.platform))),
+      searches: { used: 4, limit: 200, resetsOn: "2027-01-01" },
+    })
+  }),
   http.get(url("/jobs/counts"), () => {
     const statuses = Object.values(state.status)
     return HttpResponse.json({

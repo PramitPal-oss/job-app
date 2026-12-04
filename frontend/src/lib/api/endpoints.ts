@@ -1,5 +1,5 @@
 import { api, uploadFile } from "./client"
-import type {
+import type { Dashboard,
   AiLimits, City, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
 } from "./types"
 
@@ -59,6 +59,7 @@ export function listJobs(filters: JobFilters, cursor: string | null) {
   return api<JobList>(`/jobs?${p}`)
 }
 export const getJob = (id: string) => api<{ job: Job }>(`/jobs/${id}`).then((r) => r.job)
+export const getDashboard = () => api<Dashboard>("/dashboard")
 export const getCounts = () => api<JobCounts>("/jobs/counts")
 export const getFacets = (filters: JobFilters) => api<JobFacets>(`/jobs/facets?${filterParams({ ...filters, sort: "best" })}`)
 export const refreshJobs = () => api<{ status: string; retryAfter: number }>("/jobs/refresh", { method: "POST" })

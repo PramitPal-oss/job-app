@@ -1,25 +1,23 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { ArchiveXIcon, CircleCheckIcon, ExternalLinkIcon, RotateCwIcon, TriangleAlertIcon, Undo2Icon } from "lucide-react"
+import { ArchiveXIcon, CircleCheckIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import * as React from "react"
 
 import { PageHeader } from "@/components/layout/page-header"
-import { CompanyTile } from "@/components/shared/company-tile"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@/components/ui/item"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/features/auth/messages"
 import { JobDetail } from "@/features/jobs/job-detail"
 import { JobPanel } from "@/features/jobs/job-panel"
+import { JobRow } from "@/features/jobs/job-row"
+import { roundFirstRow, roundLastRow } from "@/features/jobs/list-corners"
 import { listTracked } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
-import type { TrackedStatus } from "@/lib/api/types"
-import { longDate, safeHttpUrl, workModeLabel } from "@/lib/format"
+import type { TrackedJob, TrackedStatus } from "@/lib/api/types"
+import { longDate } from "@/lib/format"
 import { useOnline } from "@/lib/hooks"
 import { cn } from "@/lib/utils"
 import { useJobActions } from "./use-job-actions"
@@ -27,8 +25,9 @@ import { useJobActions } from "./use-job-actions"
 const copy = {
   applied: {
     title: "Applied",
-    intro: "Jobs you marked as applied, newest first. Undo moves a job back to Jobs.",
+    intro: "Jobs you marked as applied. Undo moves a job back to Jobs.",
     icon: CircleCheckIcon,
+    verb: "Marked applied",
     emptyTitle: "Nothing here yet",
     empty: "When you apply to a job, mark it as applied and it shows up here.",
   },
@@ -36,11 +35,13 @@ const copy = {
     title: "Dismissed",
     intro: "Jobs you're not interested in. They won't come back in searches unless you undo.",
     icon: ArchiveXIcon,
+    verb: "Dismissed",
     emptyTitle: "Nothing dismissed",
     empty: "Jobs you dismiss, or mark as not interested, show up here.",
   },
 }
 
+/** Applied and Dismissed: the same layout as Jobs, with Undo in place of apply and dismiss. */
 export function TrackedList({ status }: { status: TrackedStatus }) {
   const text = copy[status]
   const list = useQuery({ queryKey: keys.tracked(status), queryFn: () => listTracked(status) })
@@ -48,101 +49,94 @@ export function TrackedList({ status }: { status: TrackedStatus }) {
   const online = useOnline()
   const router = useRouter()
   const pathname = usePathname()
-  // The open job is in the URL, as on the Jobs page, so Back closes it.
   const selectedId = useSearchParams().get("job")
-  const selected = list.data?.find((j) => j.id === selectedId)
+
+  const items = list.data ?? []
+  const at = items.findIndex((j) => j.id === selectedId)
+  const selected = at >= 0 ? items[at] : undefined
+
+  // Opening pushes, so Back closes the details; moving between neighbours replaces.
   const openJob = (id: string) => router.push(`${pathname}?job=${id}`, { scroll: false })
+  const selectJob = (id: string) => router.replace(`${pathname}?job=${id}`, { scroll: false })
   const closeJob = () => router.replace(pathname, { scroll: false })
+  const step = (to: number) => (items[to] ? () => selectJob(items[to]!.id) : undefined)
+
+  const undo = (job: TrackedJob) => {
+    if (job.id === selectedId) closeJob()
+    restore(job, status)
+  }
+
+  const Icon = text.icon
+  const count = `${items.length} ${items.length === 1 ? "job" : "jobs"}`
 
   return (
-    <div className="flex">
-      <div className="min-w-0 flex-1">
-      <PageHeader title={text.title} count={list.data && `${list.data.length} ${list.data.length === 1 ? "job" : "jobs"}`} />
-      <div className="grid max-w-[880px] gap-4 px-4 pb-4 md:px-8 md:pb-6">
-        <p className="text-muted-foreground">{text.intro}</p>
-        {list.isPending ? (
-          <Skeleton className="h-48 rounded-xl" aria-label="Loading" />
-        ) : list.isError && !list.data ? (
-          <EmptyState icon={TriangleAlertIcon} tone="destructive" title="Couldn't load this list" actions={<Button onClick={() => list.refetch()} disabled={list.isFetching}>{list.isFetching ? <Spinner /> : <RotateCwIcon />} Try again</Button>}>
-            {errorMessage(list.error)}
-          </EmptyState>
-        ) : !list.data?.length ? (
-          <EmptyState icon={text.icon} title={text.emptyTitle} actions={<Button variant="outline" asChild><Link href="/jobs">Go to Jobs</Link></Button>}>
-            {text.empty}
-          </EmptyState>
-        ) : (
-          <ItemGroup className="gap-0 overflow-hidden rounded-xl border bg-card shadow-sm">
-            {list.data.map((job, i) => {
-              const link = job.sources.find((s) => safeHttpUrl(s.url))
-              return (
-                <React.Fragment key={job.id}>
-                  {i > 0 && <ItemSeparator className="my-0" />}
-                  <Item
-                    role="listitem"
-                    // The end rows follow the box's inner curve, so the selected ring isn't clipped.
-                    className={cn("cursor-pointer rounded-none first:rounded-t-[calc(var(--radius-xl)-1px)] last:rounded-b-[calc(var(--radius-xl)-1px)] hover:bg-accent", job.id === selectedId && "bg-accent ring-2 ring-brand ring-inset")}
-                    // The whole row opens the details; the title button does it for keyboards.
-                    onClick={(e) => {
-                      if (!(e.target as HTMLElement).closest("a, button")) openJob(job.id)
-                    }}
-                  >
-                    <ItemMedia>
-                      <CompanyTile name={job.company} className="size-8 text-xs" />
-                    </ItemMedia>
-                    <ItemContent className="min-w-48">
-                      <ItemTitle>
-                        <button type="button" className="text-left underline-offset-4 hover:underline" onClick={() => openJob(job.id)}>
-                          {job.title}
-                        </button>
-                      </ItemTitle>
-                      <ItemDescription>
-                        {[job.company, job.location, job.workMode && workModeLabel[job.workMode], job.sources[0]?.platform, status === "dismissed" && `Dismissed ${longDate(job.markedAt)}`]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </ItemDescription>
-                    </ItemContent>
-                    {status === "applied" && (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <CircleCheckIcon className="size-3.5 text-brand" aria-hidden />
-                        Marked applied {longDate(job.markedAt)}
-                      </span>
-                    )}
-                    <ItemActions>
-                      {link && (
-                        <Button variant="outline" size="sm" asChild>
-                          <a href={link.url} target="_blank" rel="noopener noreferrer">
-                            Job link <ExternalLinkIcon aria-hidden />
-                            <span className="sr-only">(opens in a new tab)</span>
-                          </a>
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="sm" onClick={() => restore(job, status)} aria-label={`Undo ${job.title}`}>
-                        <Undo2Icon aria-hidden /> Undo
-                      </Button>
-                    </ItemActions>
-                  </Item>
-                </React.Fragment>
-              )
-            })}
-          </ItemGroup>
-        )}
-      </div>
+    <div className="flex min-[1100px]:h-svh">
+      <div className="thin-scrollbar relative min-w-0 flex-1 min-[1100px]:overflow-y-auto">
+        <PageHeader title={text.title} subtitle={items.length ? `${count} · newest first` : undefined} />
+        <div className="grid content-start gap-3.5 px-4 pb-6 md:px-7">
+          <p className="text-[13px] text-muted-foreground">{text.intro}</p>
+          {list.isPending ? (
+            <Skeleton className="h-48 rounded-xl" aria-label="Loading" />
+          ) : list.isError && !list.data ? (
+            <EmptyState icon={TriangleAlertIcon} tone="destructive" title="Couldn't load this list" actions={<Button onClick={() => list.refetch()}><RotateCwIcon /> Try again</Button>}>
+              {errorMessage(list.error)}
+            </EmptyState>
+          ) : !items.length ? (
+            <EmptyState icon={text.icon} title={text.emptyTitle} actions={<Button variant="outline" asChild><Link href="/jobs">Go to Jobs</Link></Button>}>
+              {text.empty}
+            </EmptyState>
+          ) : (
+            <section aria-label={`${text.title} jobs`} className="overflow-clip rounded-xl border bg-card shadow-sm">
+              <ul className={cn(roundFirstRow, roundLastRow)}>
+                {items.map((job) => (
+                  <li key={job.id}>
+                    <JobRow
+                      job={job}
+                      selected={job.id === selectedId}
+                      offline={!online}
+                      onSelect={() => openJob(job.id)}
+                      // Opening a link from here never asks "Did you apply?".
+                      onOpenLink={() => {}}
+                      onUndo={() => undo(job)}
+                      note={
+                        <span className="inline-flex items-center gap-1">
+                          <Icon className={cn("size-3", status === "applied" && "text-brand")} aria-hidden />
+                          {text.verb} {longDate(job.markedAt)}
+                        </span>
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
 
-      <JobPanel open={Boolean(selected)} title={selected?.title} onClose={closeJob}>
+      <JobPanel
+        open={Boolean(selected)}
+        title={selected?.title}
+        onClose={closeJob}
+        empty={
+          items.length ? (
+            <div className="grid justify-items-center gap-1.5 px-5 py-10 text-center text-[13px] text-muted-foreground">
+              <strong className="text-sm text-foreground">Select a job</strong>
+              Its score, skills and description appear here.
+            </div>
+          ) : undefined
+        }
+      >
         {(full) =>
           selected && (
             <JobDetail
+              key={selected.id}
               job={selected}
               full={full}
               offline={!online}
+              position={{ index: at, total: items.length, onPrevious: step(at - 1), onNext: step(at + 1) }}
               onClose={closeJob}
-              // Opening a link from here never asks "Did you apply?".
               onOpenLink={() => {}}
-              onUndo={() => {
-                closeJob()
-                restore(selected, status)
-              }}
+              onUndo={() => undo(selected)}
             />
           )
         }

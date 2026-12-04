@@ -3,21 +3,29 @@
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { useMediaQuery } from "@/lib/hooks"
 
-type Props = { title?: string; onClose: () => void; children: (full: boolean) => React.ReactNode; open: boolean }
+type Props = {
+  title?: string
+  onClose: () => void
+  children: (full: boolean) => React.ReactNode
+  open: boolean
+  /** Shown on wide screens when nothing is selected. Without it the column disappears. */
+  empty?: React.ReactNode
+}
 
-export function JobPanel({ title, open, onClose, children }: Props) {
+/** A floating card beside the list on wide screens, a sheet below, full screen on phones. */
+export function JobPanel({ title, open, onClose, children, empty }: Props) {
   const wide = useMediaQuery("(min-width: 1100px)")
   const phone = useMediaQuery("(max-width: 767px)")
 
   if (wide) {
-    if (!open) return null
+    if (!open && !empty) return null
     return (
       <aside
         aria-label="Job details"
-        className="sticky top-0 h-svh w-[480px] shrink-0 border-l shadow-lg"
-        onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
+        className="my-4 mr-4 flex max-h-[calc(100svh-2rem)] w-[430px] shrink-0 flex-col self-start overflow-hidden rounded-xl border bg-card shadow-lg min-[1280px]:w-[500px]"
+        onKeyDown={(e) => open && e.key === "Escape" && !e.defaultPrevented && onClose()}
       >
-        {children(false)}
+        {open ? children(false) : empty}
       </aside>
     )
   }

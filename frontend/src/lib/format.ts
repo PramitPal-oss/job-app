@@ -20,6 +20,9 @@ export const jobDate = (job: Pick<Job, "postedAt" | "firstSeenAt">, now = new Da
 export const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
 
+/** "30 Nov" */
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+
 export function updatedLabel(iso: string, now = new Date()) {
   const time = new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
   return dayStart(new Date(iso)) === dayStart(now) ? `today, ${time}` : `${longDate(iso)}, ${time}`

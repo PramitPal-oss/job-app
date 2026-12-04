@@ -15,6 +15,7 @@ import { requireAuth } from './modules/auth/auth.middleware';
 import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { locationsRoutes } from "./modules/locations/locations.routes";
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { jobsController } from './modules/jobs/jobs.controller';
 import { jobsRoutes } from './modules/jobs/jobs.routes';
 import { preferencesController } from './modules/preferences/preferences.controller';
@@ -85,6 +86,7 @@ export function createApp(infra: Infrastructure, services: Services = createServ
     aiRoutes(auth, services.allowance),
     profileRoutes(auth, profileController(services.profiles), redis, env.CV_MAX_BYTES),
     preferencesRoutes(auth, preferencesController(services.preferences, env.JSEARCH_MAX_QUERIES)),
+    dashboardRoutes(auth, services.dashboard),
     trackingRoutes(auth, trackingController(services.tracking)),
     jobsRoutes(auth, jobsController(services.jobs, services.refresh)),
   );

@@ -1,6 +1,7 @@
-# Dashboard idea (not built, to be decided)
+# Dashboard idea
 
-Discussed 2026-12-04. No code written.
+Discussed and built on 2026-12-04 (`/dashboard`, `GET /api/v1/dashboard`). Still open: first page after sign-in
+(Jobs for now) and interview/offer tracking. The text below is the original proposal.
 
 Goal: answer two questions: **"What should I do today?"** and **"How is my search going?"**
 

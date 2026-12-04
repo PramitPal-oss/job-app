@@ -12,6 +12,8 @@ export const keys = {
   job: (id: string) => ["jobs", "one", id] as const,
   facets: (filters: object) => ["jobs", "facets", filters] as const,
   counts: ["jobs", "counts"] as const,
+  // Under "jobs", so applying or dismissing refreshes it.
+  dashboard: ["jobs", "dashboard"] as const,
   tracked: (status: TrackedStatus) => ["jobs", "tracked", status] as const,
 }
 

@@ -1,6 +1,7 @@
-import { ArchiveXIcon, BriefcaseIcon, CircleCheckIcon, UserIcon } from "lucide-react"
+import { ArchiveXIcon, BriefcaseIcon, CircleCheckIcon, LayoutDashboardIcon, UserIcon } from "lucide-react"
 
 export const navItems = [
+  { href: "/dashboard", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboardIcon },
   { href: "/jobs", label: "Jobs", shortLabel: "Jobs", icon: BriefcaseIcon },
   { href: "/applied", label: "Applied", shortLabel: "Applied", icon: CircleCheckIcon },
   { href: "/dismissed", label: "Dismissed", shortLabel: "Dismissed", icon: ArchiveXIcon },

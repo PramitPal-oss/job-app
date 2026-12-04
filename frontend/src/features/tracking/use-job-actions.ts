@@ -7,7 +7,7 @@ import { errorMessage } from "@/features/auth/messages"
 import { forgetPending } from "@/features/jobs/opened-jobs"
 import { clearJobStatus, markJob } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
-import type { JobCounts, JobList, TrackedJob, TrackedStatus } from "@/lib/api/types"
+import type { Dashboard, JobCounts, JobList, TrackedJob, TrackedStatus } from "@/lib/api/types"
 
 // One toast at a time: a new one replaces the old.
 const TOAST = "job-action"
@@ -33,6 +33,12 @@ export async function applyOptimistically(client: QueryClient, { job, to, from }
     )
   }
   if (from) client.setQueryData<TrackedJob[]>(keys.tracked(from), (items) => items?.filter((i) => i.id !== job.id))
+  if (to) {
+    client.setQueryData<Dashboard>(keys.dashboard, (data) => {
+      if (!data?.strong.top.some((j) => j.id === job.id)) return data
+      return { ...data, strong: { ...data.strong, count: data.strong.count - 1, top: data.strong.top.filter((j) => j.id !== job.id) } }
+    })
+  }
   client.setQueryData<JobCounts>(keys.counts, (counts) => {
     if (!counts) return counts
     const next = { ...counts }
