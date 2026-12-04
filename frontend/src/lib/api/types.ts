@@ -78,6 +78,7 @@ export type JobList = {
     aiLimitReached: boolean
     lastFetchFailed: boolean
     refreshing: boolean
+    refreshCost: number
   }
 }
 

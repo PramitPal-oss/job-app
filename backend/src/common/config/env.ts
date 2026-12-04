@@ -52,7 +52,8 @@ const schema = z
     JSEARCH_COUNTRY: z.string().length(2).default("in"),
     JSEARCH_MONTHLY_LIMIT: int(200, 0),
     JSEARCH_PAGES_PER_QUERY: int(1),
-    JSEARCH_MAX_QUERIES: int(6),
+    /** Searches per refresh. Each is billed; refreshes rotate through all title and city pairs. */
+    JSEARCH_MAX_QUERIES: int(3),
 
     CV_MAX_BYTES: int(5 * 1024 * 1024),
     REFRESH_COOLDOWN_SECONDS: int(900),

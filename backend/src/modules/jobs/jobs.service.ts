@@ -145,18 +145,19 @@ export class JobsService {
         : null;
 
     const keys = statusKeys(userId);
-    const [lastUpdatedAt, failed, running, usage, aiUsage, aiLimitReached] = await Promise.all([
+    const [lastUpdatedAt, failed, running, usage, aiUsage, aiLimitReached, refreshCost] = await Promise.all([
       this.redis.get(keys.lastUpdated),
       this.redis.exists(keys.failed),
       this.redis.exists(keys.running),
       this.fetcher.usage(),
       this.ai.usage(),
       this.ai.limitReached(),
+      this.fetcher.nextCost(userId),
     ]);
     return {
       items: page.map(toJobDto),
       nextCursor,
-      meta: { total, lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1, refreshing: running === 1 },
+      meta: { total, lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1, refreshing: running === 1, refreshCost },
     };
   }
 

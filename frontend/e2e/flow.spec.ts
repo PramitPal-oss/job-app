@@ -113,6 +113,7 @@ test("main flow: sign in, onboard, filter, apply, undo, log out", async ({ page,
 
   const cards = page.getByRole("article")
   await expect(cards).toHaveCount(4)
+  await expect(page.getByText("Refresh uses 3 of your 196 remaining job searches this month.")).toBeVisible()
   await expect(page.getByText("Found 3 days ago")).toBeVisible()
   await shot(page, "jobs")
   await accessible(page, "jobs")

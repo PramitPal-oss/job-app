@@ -5,10 +5,14 @@ import { createLogger } from "../../src/common/logger/logger";
 import { createHarness, job, onboarded, prefsBody, profileBody, type Harness } from "../helpers";
 
 let h: Harness;
-beforeAll(async () => (h = await createHarness({ JSEARCH_MONTHLY_LIMIT: "3", GEMINI_DAILY_LIMIT: "100", AI_SCORE_TOP_N: "2" })));
+beforeAll(async () => (h = await createHarness({ JSEARCH_MONTHLY_LIMIT: "3", JSEARCH_MAX_QUERIES: "6", GEMINI_DAILY_LIMIT: "100", AI_SCORE_TOP_N: "2" })));
 afterAll(async () => h?.close());
 beforeEach(async () => {
   await h.db.query("TRUNCATE users, jobs CASCADE");
+  // Each test signs in afresh; don't let that trip the real hourly sign-in limit.
+  const prefix = h.redis.options.keyPrefix!;
+  const limits = await h.redis.keys(`${prefix}rl:*`);
+  if (limits.length) await h.redis.del(...limits.map((k) => k.slice(prefix.length)));
   await h.redis.del(`ai-limit:${new Date().toISOString().slice(0, 10)}`);
   h.ai.calls = [];
   h.ai.respond = () => ({ score: 91, reason: "AI says it fits.", matchedSkills: ["React"], missingSkills: [] });
@@ -69,6 +73,14 @@ describe("quota", () => {
     const b = await onboarded(h);
     for (const u of [a, b, a, b]) await h.services.refresh.run(u.user.id);
     expect(h.provider.calls).toBe(3);
+  });
+
+  it("says what the next refresh will cost", async () => {
+    const { client } = await onboarded(h); // limit 3 a month
+    const cost = async () => (await client.get("/jobs")).body.meta.refreshCost;
+    expect(await cost()).toBe(1);
+    await client.put("/preferences", { ...prefsBody, titles: ["A", "B"], locations: ["Kolkata", "Pune"] }).expect(200);
+    expect(await cost()).toBe(3); // capped by what is left of the limit
   });
 
   it("moves on to the remaining combinations at the next refresh", async () => {

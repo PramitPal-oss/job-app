@@ -59,7 +59,7 @@ export function JobsToolbar({ filters, meta, onChange, refresh }: Props) {
             <SelectItem value="newest">Newest</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" onClick={refresh.run} disabled={refresh.disabled || refresh.busy || refresh.wait > 0} aria-busy={refresh.busy}>
+        <Button variant="outline" onClick={refresh.run} disabled={refresh.disabled || refresh.busy || refresh.wait > 0} aria-busy={refresh.busy} aria-describedby="refresh-cost">
           {refresh.busy ? <Spinner /> : <RotateCwIcon aria-hidden />}
           {refreshLabel}
         </Button>
@@ -78,6 +78,12 @@ export function JobsToolbar({ filters, meta, onChange, refresh }: Props) {
         ))}
         <FacetedFilter title="Posted" single options={postedOptions} selected={filters.postedWithin ? [filters.postedWithin] : []} onChange={([v]) => onChange({ postedWithin: (v as JobFilters["postedWithin"]) ?? null })} />
       </div>
+
+      {meta && meta.refreshCost > 0 && (
+        <p id="refresh-cost" className="text-xs text-muted-foreground">
+          Refresh uses {meta.refreshCost} of your {meta.usage.limit - meta.usage.used} remaining job searches this month.
+        </p>
+      )}
 
       {activeFilterCount(filters) > 0 && (
         <ul aria-label="Active filters" className="flex flex-wrap items-center gap-1.5">

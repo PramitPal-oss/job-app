@@ -49,6 +49,8 @@ Never commit `.env`.
 - **Logout**: the access token is stateless, so a copied one stays valid for up to 15 minutes.
 - **CV privacy**: the file is read in memory and discarded. Emails, links and phone numbers are stripped
   before text goes to Gemini, but names and addresses are not detected. The free tier may train on input.
+- **Search cost**: one refresh runs up to `JSEARCH_MAX_QUERIES` searches (title x city pairs), each billed.
+  The daily refresh spends the same.
 - **Limits**: JSearch and Gemini quotas are counted in `api_usage` and summed across users.
   Deleting a user removes their counts.
 - **Scoring**: rules first (0-100), then AI for the best `AI_SCORE_TOP_N` per day, cached per profile version.

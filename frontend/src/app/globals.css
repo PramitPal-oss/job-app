@@ -231,3 +231,44 @@ body:has([data-savebar]) [data-sonner-toaster][data-y-position="bottom"] {
     bottom: 160px !important;
   }
 }
+
+/*
+ * Cursors, in one place. Deliberately outside @layer so it wins over `cursor-default` in the
+ * shadcn menu and list items, and over Tailwind v4's arrow cursor on buttons.
+ */
+button,
+summary,
+select,
+a[href],
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"],
+label[for],
+[role="button"],
+[role="tab"],
+[role="option"],
+[role="menuitem"],
+[role="menuitemradio"],
+[role="menuitemcheckbox"],
+[role="checkbox"],
+[role="radio"],
+[role="switch"] {
+  cursor: pointer;
+}
+/* pointer-events must be on, or the "not allowed" cursor never shows. Disabled buttons still don't click. */
+button:disabled,
+input:disabled,
+select:disabled,
+input:disabled + label,
+button:disabled + label,
+label:has(+ :disabled),
+[aria-disabled="true"],
+[data-disabled]:not([data-disabled="false"]) {
+  cursor: not-allowed;
+}
+button:disabled {
+  pointer-events: auto;
+}
+button[aria-busy="true"] {
+  cursor: progress;
+}

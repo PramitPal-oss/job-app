@@ -183,6 +183,7 @@ export const handlers = [
           aiLimitReached: scenario() === "ai-limit",
           lastFetchFailed: scenario() === "fetch-failed",
           refreshing: false,
+          refreshCost: full ? 0 : 3,
         },
       })
     )

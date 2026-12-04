@@ -65,7 +65,7 @@ export function JobCard({ job, selected, offline, onSelect, onOpenLink, onApply,
     <article
       aria-labelledby={`job-${job.id}`}
       className={cn(
-        "grid gap-3.5 rounded-xl border bg-card px-5 py-[18px] shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md",
+        "grid cursor-pointer gap-3.5 rounded-xl border bg-card px-5 py-[18px] shadow-sm transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md",
         selected && "border-brand shadow-md ring-1 ring-brand"
       )}
       // Empty card space opens the details; the title button does it for keyboards.

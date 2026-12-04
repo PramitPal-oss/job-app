@@ -51,7 +51,7 @@ otherwise "Found ..." from `firstSeenAt`. `postedWithin` and `sort=newest` fall 
 
 `scoreFactors` is empty for AI scores: show only the reason for those. `search` covers title, company and description.
 
-`meta` = `{total, lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed, refreshing}`
+`meta` = `{total, lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed, refreshing, refreshCost}` (`refreshCost` = searches the next refresh will spend)
 
 A refresh runs in the background: after 202, poll `GET /jobs` while `meta.refreshing` is true.
 

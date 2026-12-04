@@ -39,11 +39,22 @@ export class FetchService {
     return { used: await this.quota.used("jsearch", monthPeriod()), limit: this.options.monthlyLimit };
   }
 
-  async run(userId: string): Promise<FetchResult> {
+  private async queries(userId: string) {
     const prefs = await this.db.getRepository(Preference).findOneBy({ userId });
     const profile = await this.db.getRepository(Profile).findOneBy({ userId });
     const titles = prefs?.titles.length ? prefs.titles : (profile?.titles ?? []);
-    const all = buildQueries(titles, prefs?.locations ?? []);
+    return buildQueries(titles, prefs?.locations ?? []);
+  }
+
+  /** The most searches the next refresh can spend, so the screen can say before the button is pressed. */
+  async nextCost(userId: string) {
+    const count = Math.min((await this.queries(userId)).length, this.options.maxQueries) * this.options.pagesPerQuery;
+    const { used, limit } = await this.usage();
+    return Math.max(0, Math.min(count, limit - used));
+  }
+
+  async run(userId: string): Promise<FetchResult> {
+    const all = await this.queries(userId);
     // Continue where the last refresh stopped, so no combination is skipped for good.
     const offsetKey = `jobs:offset:${userId}`;
     const offset = Number(await this.redis.get(offsetKey)) || 0;
