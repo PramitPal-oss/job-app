@@ -1,3 +1,4 @@
+import type { ScoreFactor } from "../ai/entities/job-score.entity";
 import { normalizeTitle } from "./dedupe";
 
 /** Used to spot skills a job asks for that the person doesn't list. Extend as needed. */
@@ -38,7 +39,7 @@ export type Candidate = {
 
 export type ScorableJob = { title: string; description: string; location: string | null; workMode: string | null };
 
-export type BasicScore = { score: number; reason: string; matchedSkills: string[]; missingSkills: string[]; hidden: boolean };
+export type BasicScore = { score: number; reason: string; matchedSkills: string[]; missingSkills: string[]; factors: ScoreFactor[]; hidden: boolean };
 
 // Maximum points per rule; they add up to 100. Unknown information earns half.
 const WEIGHT = { title: 30, skills: 35, experience: 15, location: 10, workMode: 10 };
@@ -48,7 +49,7 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
 
   const excluded = candidate.excludeWords.find((word) => mentions(text, word));
   if (excluded) {
-    return { score: 0, reason: `Hidden: mentions "${excluded}".`, matchedSkills: [], missingSkills: [], hidden: true };
+    return { score: 0, reason: `Hidden: mentions "${excluded}".`, matchedSkills: [], missingSkills: [], factors: [], hidden: true };
   }
 
   const title = new Set(normalizeTitle(job.title).split(" "));
@@ -90,13 +91,20 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
 
   const modeFit = !candidate.workModes.length || !job.workMode ? 0.5 : candidate.workModes.includes(job.workMode) ? 1 : 0;
 
-  const score = Math.round(
-    titleFit * WEIGHT.title +
-      skillFit * WEIGHT.skills +
-      experienceFit * WEIGHT.experience +
-      locationFit * WEIGHT.location +
-      modeFit * WEIGHT.workMode,
-  );
+  const factor = (label: string, fit: number, max: number): ScoreFactor => ({ label, points: Math.round(fit * max), max });
+  const factors = [
+    factor(asked ? `Skills: ${matchedSkills.length} of ${asked} listed skills in your profile` : "Skills: none listed", skillFit, WEIGHT.skills),
+    factor(titleFit === 1 ? "Job title matches yours" : titleFit > 0 ? "Job title is partly like yours" : "Job title differs", titleFit, WEIGHT.title),
+    factor(
+      !needed || years === null ? "Experience: not stated or unknown" : `Experience: asks ${needed.min}${needed.max === null ? "+" : `-${needed.max}`} years, you have ${years}`,
+      experienceFit,
+      WEIGHT.experience,
+    ),
+    factor(locationFit === 1 ? "Location is in your preferences" : locationFit === 0 ? "Location is outside your preferences" : "Location: no preference or unknown", locationFit, WEIGHT.location),
+    factor(modeFit === 1 ? "Work mode matches" : modeFit === 0 ? "Work mode differs" : "Work mode: no preference or unknown", modeFit, WEIGHT.workMode),
+  ];
+  // The total is the sum of what is shown, so the breakdown always adds up.
+  const score = factors.reduce((sum, f) => sum + f.points, 0);
 
   const reason = [
     asked ? `${matchedSkills.length} of ${asked} listed skills found in your profile.` : "No known skills listed.",
@@ -109,5 +117,5 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
 
   // A job sharing neither title words nor skills with the person is noise from another search.
   const hidden = titleFit < 0.5 && matchedSkills.length === 0;
-  return { score, reason, matchedSkills, missingSkills, hidden };
+  return { score, reason, matchedSkills, missingSkills, factors, hidden };
 }

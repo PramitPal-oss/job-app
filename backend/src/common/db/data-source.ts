@@ -11,10 +11,11 @@ import { UserJob } from "../../modules/tracking/entities/user-job.entity";
 import { User } from "../../modules/users/entities/user.entity";
 import { InitialSchema1796342400000 } from "./migrations/1796342400000-InitialSchema";
 import { CvMetadataAndHiddenScores1796400000000 } from "./migrations/1796400000000-CvMetadataAndHiddenScores";
+import { ScoreFactors1796450000000 } from "./migrations/1796450000000-ScoreFactors";
 
 // Listed explicitly (no glob paths), so the same code works under tsx, Vitest and the built output.
 export const entities = [User, Session, Profile, Preference, Job, JobSource, UserJob, JobScore, ApiUsage];
-export const migrations = [InitialSchema1796342400000, CvMetadataAndHiddenScores1796400000000];
+export const migrations = [InitialSchema1796342400000, CvMetadataAndHiddenScores1796400000000, ScoreFactors1796450000000];
 
 export function createDataSource(url: string) {
   // synchronize stays false everywhere: the schema changes only through migrations.

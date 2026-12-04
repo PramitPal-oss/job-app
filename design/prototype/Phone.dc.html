@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Tracker prototype, phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/d0a6e57400a73f90b98d7dbd774b7c4f">
+<link rel="stylesheet" href="/_blob/558f400592b107b08acc0922d0728a26">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; position: relative; overflow: hidden; transform: translateZ(0)"><dc-import name="Main" dark="{{dark}}" jobs-state="{{jobsState}}" start-at="{{startAt}}" hint-size="390px,844px"></dc-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Prototype"},"jobsState":{"editor":"enum","options":["Normal","Loading","No jobs yet","Fetch failed","Offline","AI limit reached","Search limit reached"],"default":"Normal","section":"Prototype"},"startAt":{"editor":"enum","options":["Sign in","Jobs"],"default":"Jobs","section":"Prototype"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { dark: !!this.props.dark, jobsState: this.props.jobsState ?? "Normal", startAt: this.props.startAt ?? "Jobs" };
+  }
+}
+</script>
+</body>
+</html>

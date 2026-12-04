@@ -43,6 +43,8 @@ describe("basic score", () => {
     expect(worse.score).toBeLessThan(55);
     expect([...worse.missingSkills].sort()).toEqual(["AWS", "Kafka"]);
     expect(worse.reason).toMatch(/Asks for 8\+ years/);
+    expect(worse.factors.reduce((sum, f) => sum + f.points, 0)).toBe(worse.score);
+    expect(worse.factors).toContainEqual({ label: "Location is outside your preferences", points: 0, max: 10 });
   });
 
   it("hides excluded words and unrelated jobs", () => {

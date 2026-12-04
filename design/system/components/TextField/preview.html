@@ -1,0 +1,14 @@
+<!-- @dsCard group="Forms" height=220 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>TextField — preview</title></head>
+<body>
+
+<div class="jt-demo" style="max-width:760px">
+ <div class="jt-field" style="flex:1 1 300px"><label class="jt-label" for="e1">Email</label><input class="jt-input" id="e1" type="email" placeholder="you@example.com" autocomplete="email"><p class="jt-help">We'll send a 6-digit code. No password needed.</p></div>
+ <div class="jt-field" style="flex:1 1 300px"><label class="jt-label" for="e2">Email</label><input class="jt-input" id="e2" type="email" value="you@example" aria-invalid="true" aria-describedby="e2e"><p class="jt-error" id="e2e"><svg class="jt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.01"/></svg>Enter a full email address, like name@example.com.</p></div>
+ <div class="jt-field" style="flex:1 1 300px"><label class="jt-label" for="e3">Years of experience</label><input class="jt-input" id="e3" inputmode="numeric" value="3"></div>
+ <div class="jt-field" style="flex:1 1 300px"><span class="jt-label">Notice period</span><button type="button" class="jt-trigger jt-trigger--block" role="combobox" aria-haspopup="listbox" aria-expanded="false" data-state="closed"><span style="display:inline-flex;gap:6px;min-width:0"><span class="jt-trigger__value jt-trigger__placeholder">Select notice period</span></span><svg class="jt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+</body>
+</html>

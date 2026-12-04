@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { healthPaths } from "../../modules/health/health.openapi";
 import { requestOtpSchema, verifyOtpSchema } from "../../modules/auth/auth.schema";
-import { jobListSchema, jobSchema, trackedListSchema } from "../../modules/jobs/jobs.schema";
+import { jobCountsSchema, jobFacetsSchema, jobListSchema, jobSchema, trackedListSchema } from "../../modules/jobs/jobs.schema";
 import { preferencesSchema } from "../../modules/preferences/preferences.schema";
 import { profileInputSchema } from "../../modules/profile/profile.schema";
 import { errorResponseSchema } from "../errors/error.schema";
@@ -62,11 +62,11 @@ const query = (name: string, schema: object, description?: string) => ({ name, i
 const string = { type: "string" };
 
 const listParameters = [
-  query("search", string, "Matches title or company"),
+  query("search", string, "Matches title, company or description"),
   query("location", string, "Comma-separated"),
   query("workMode", string, "Comma-separated: remote, hybrid, onsite"),
   query("source", string, "Comma-separated platform names"),
-  query("postedWithin", { type: "string", enum: ["24h", "3d", "7d", "30d"] }),
+  query("postedWithin", { type: "string", enum: ["24h", "3d", "7d", "30d"] }, "Uses firstSeenAt for jobs without a posting date"),
   query("sort", { type: "string", enum: ["best", "newest"], default: "best" }),
   query("cursor", string),
   query("limit", { type: "integer", minimum: 1, maximum: 50, default: 20 }),
@@ -104,6 +104,8 @@ const apiPaths = {
     put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),
   },
   "/jobs": { get: operation({ tag: "Jobs", summary: "Matched jobs", parameters: listParameters, responses: { 200: ok("Page of jobs", toSchema(jobListSchema)), 400: fail("Invalid query"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
+  "/jobs/counts": { get: operation({ tag: "Jobs", summary: "Counts for the navigation", responses: { 200: ok("Counts", toSchema(jobCountsSchema)) } }) },
+  "/jobs/facets": { get: operation({ tag: "Jobs", summary: "Filter options with counts", parameters: listParameters.slice(0, 5), responses: { 200: ok("Options", toSchema(jobFacetsSchema)), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs/refresh": { post: operation({ tag: "Jobs", summary: "Queue a new search", responses: { 202: ok("Queued"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs/applied": { get: operation({ tag: "Tracking", summary: "Applied jobs", responses: { 200: ok("Jobs", toSchema(trackedListSchema)) } }) },
   "/jobs/dismissed": { get: operation({ tag: "Tracking", summary: "Dismissed jobs", responses: { 200: ok("Jobs", toSchema(trackedListSchema)) } }) },

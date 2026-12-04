@@ -1,0 +1,222 @@
+/* Job Tracker theme for shadcn/ui (Tailwind v4). Generated from the design system's tokens.json.
+   Replace the :root / .dark / @theme inline blocks of app/globals.css with this file's contents. */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+  --background: #f7f7f8;
+  --foreground: #0f1114;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #121418;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f4;
+  --secondary-foreground: var(--foreground);
+  --muted: #f1f2f4;
+  --muted-foreground: #5a616b;
+  --accent: #f0f1f3;
+  --accent-foreground: var(--foreground);
+  --destructive: #c0281b;
+  --border: #e5e7eb;
+  --input: #888e98;
+  --ring: #0b7a5e;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--card);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: #0b7a5e;
+  --brand-foreground: #ffffff;
+  --brand-soft: #e6f4ef;
+  --brand-ink: #0a5c47;
+  --border-strong: #7f8691;
+  --track: #e5e7eb;
+  --primary-hover: #2b3038;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdeceb;
+  --destructive-ink: #a3221a;
+  --warning-soft: #fdf3dc;
+  --warning-ink: #7a4b00;
+  --info-soft: #eef2f7;
+  --info-ink: #24456e;
+  --showcase: #0f1114;
+  --showcase-foreground: #f3f4f6;
+  --showcase-muted: #a3aab4;
+  --inverse: #16181c;
+  --inverse-foreground: #f3f4f6;
+  --inverse-action: #7fe6c6;
+  --scrim: rgba(10, 12, 15, 0.44);
+  --chart-1: var(--brand);
+  --chart-2: var(--foreground);
+  --chart-3: var(--muted-foreground);
+  --chart-4: var(--border-strong);
+  --chart-5: var(--track);
+  --elevation-xs: 0 1px 2px rgba(16, 18, 22, 0.05);
+  --elevation-sm: 0 1px 2px rgba(16, 18, 22, 0.04), 0 4px 12px -6px rgba(16, 18, 22, 0.08);
+  --elevation-md: 0 2px 4px rgba(16, 18, 22, 0.05), 0 14px 28px -12px rgba(16, 18, 22, 0.18);
+  --elevation-lg: 0 0 0 1px rgba(16, 18, 22, 0.04), 0 20px 48px -12px rgba(16, 18, 22, 0.28);
+}
+
+.dark {
+  --background: #0b0c0e;
+  --foreground: #eceef1;
+  --card: #141619;
+  --card-foreground: var(--foreground);
+  --popover: #17191d;
+  --popover-foreground: var(--foreground);
+  --primary: #f1f3f5;
+  --primary-foreground: #0f1114;
+  --secondary: #1d2025;
+  --secondary-foreground: var(--foreground);
+  --muted: #0f1113;
+  --muted-foreground: #9ba2ac;
+  --accent: #202328;
+  --accent-foreground: var(--foreground);
+  --destructive: #ff8576;
+  --border: #25282d;
+  --input: #666d77;
+  --ring: #3dd6a8;
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--card);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --brand: #3dd6a8;
+  --brand-foreground: #04261c;
+  --brand-soft: #0f2a22;
+  --brand-ink: #86ebcd;
+  --border-strong: #6f7681;
+  --track: #2a2e34;
+  --primary-hover: #d4d8de;
+  --destructive-foreground: #2a0703;
+  --destructive-soft: #361714;
+  --destructive-ink: #ffb0a6;
+  --warning-soft: #2a2210;
+  --warning-ink: #f3c66b;
+  --info-soft: #161d27;
+  --info-ink: #a9c7ef;
+  --showcase: #15181c;
+  --showcase-foreground: #f3f4f6;
+  --showcase-muted: #a3aab4;
+  --inverse: #eceef1;
+  --inverse-foreground: #121418;
+  --inverse-action: #0a5c47;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --elevation-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --elevation-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.5);
+  --elevation-md: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 28px -12px rgba(0, 0, 0, 0.7);
+  --elevation-lg: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 56px -12px rgba(0, 0, 0, 0.8);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-border-strong: var(--border-strong);
+  --color-track: var(--track);
+  --color-primary-hover: var(--primary-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-showcase: var(--showcase);
+  --color-showcase-foreground: var(--showcase-foreground);
+  --color-showcase-muted: var(--showcase-muted);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-inverse-action: var(--inverse-action);
+  --color-scrim: var(--scrim);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --animate-rise: rise 0.2s ease-out;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 14px;
+    line-height: 20px;
+    font-feature-settings: "ss01", "cv11";
+  }
+  /* One accessible focus style everywhere (overrides shadcn's ring-ring/50 halo, which is under 3:1). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [data-slot="input"]:focus-visible,
+  [data-slot="textarea"]:focus-visible,
+  [data-slot="select-trigger"]:focus-visible,
+  [data-slot="input-group"]:has(:focus-visible) {
+    outline-offset: 1px;
+    border-color: var(--ring);
+  }
+  ::selection {
+    background: var(--brand-soft);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}

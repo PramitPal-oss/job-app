@@ -1,0 +1,22 @@
+<!-- @dsCard group="Forms" height=420 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>OtpInput — preview</title></head>
+<body>
+
+<div class="jt-demo" style="align-items:stretch">
+ <div style="display:grid;gap:12px;width:340px"><div class="jt-demo__label">Typing</div>
+  <div class="jt-otp" role="group" aria-label="6-digit code"><input aria-label="Digit 1" inputmode="numeric" maxlength="1" value="4"><input aria-label="Digit 2" inputmode="numeric" maxlength="1" value="8"><input aria-label="Digit 3" inputmode="numeric" maxlength="1" value="2"><input aria-label="Digit 4" inputmode="numeric" maxlength="1" value="9"><input aria-label="Digit 5" inputmode="numeric" maxlength="1" value=" "><input aria-label="Digit 6" inputmode="numeric" maxlength="1" value=" "></div>
+  <div class="jt-otp-meta"><span>Code expires in <span class="jt-mono">4:12</span></span><span>Resend code in <span class="jt-mono">0:42</span></span></div></div>
+ <div style="display:grid;gap:12px;width:340px"><div class="jt-demo__label">Wrong code</div>
+  <div class="jt-otp is-error" role="group" aria-label="6-digit code" aria-describedby="o2"><input aria-label="Digit 1" value="4" aria-invalid="true"><input aria-label="Digit 2" value="8" aria-invalid="true"><input aria-label="Digit 3" value="2" aria-invalid="true"><input aria-label="Digit 4" value="9" aria-invalid="true"><input aria-label="Digit 5" value="1" aria-invalid="true"><input aria-label="Digit 6" value="5" aria-invalid="true"></div>
+  <p class="jt-error" id="o2"><svg class="jt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.01"/></svg>That code doesn't match. 3 attempts left.</p></div>
+ <div style="display:grid;gap:12px;width:340px"><div class="jt-demo__label">Expired</div>
+  <div class="jt-otp is-error" role="group" aria-label="6-digit code"><input aria-label="Digit 1" value="4"><input aria-label="Digit 2" value="8"><input aria-label="Digit 3" value="2"><input aria-label="Digit 4" value="9"><input aria-label="Digit 5" value="1"><input aria-label="Digit 6" value="5"></div>
+  <p class="jt-error"><svg class="jt-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>This code expired after 5 minutes.</p><button class="jt-btn jt-btn--primary jt-btn--sm" style="justify-self:start">Send a new code</button></div>
+ <div style="display:grid;gap:12px;width:340px"><div class="jt-demo__label">Too many attempts</div>
+  <div class="jt-otp is-locked" role="group" aria-label="6-digit code"><input aria-label="Digit 1" disabled><input aria-label="Digit 2" disabled><input aria-label="Digit 3" disabled><input aria-label="Digit 4" disabled><input aria-label="Digit 5" disabled><input aria-label="Digit 6" disabled></div>
+  <div class="jt-alert jt-alert--destructive" role="alert"><svg class="jt-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div><div class="jt-alert__title">Too many attempts</div><div class="jt-alert__body">For your safety, codes for this email are paused. Try again in 15 minutes.</div></div></div></div>
+</div>
+</body>
+</html>

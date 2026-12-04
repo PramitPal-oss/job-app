@@ -118,6 +118,21 @@ describe("list, filters and tracking", () => {
     await client.get("/jobs?cursor=garbage").expect(400);
     await client.get("/jobs?limit=500").expect(400);
 
+    // Search reaches the description, where skills are named.
+    expect(await items("?search=aws")).toHaveLength(2);
+    expect((await client.get("/jobs?limit=1")).body.meta.total).toBe(3);
+
+    const facets = (await client.get("/jobs/facets?location=kolkata").expect(200)).body;
+    expect(facets.total).toBe(2);
+    // The location group ignores its own selection; the others respect it.
+    expect(facets.locations).toEqual([{ value: "Kolkata", count: 2 }, { value: "Bengaluru", count: 1 }]);
+    expect(facets.workModes).toEqual([{ value: "hybrid", count: 2 }]);
+    expect(facets.sources).toEqual([{ value: "Indeed", count: 1 }, { value: "Naukri", count: 1 }]);
+    expect((await client.get("/jobs/counts").expect(200)).body).toEqual({ jobs: 3, applied: 0, dismissed: 0 });
+    for (const listed of (await client.get("/jobs")).body.items) {
+      expect(listed.scoreFactors.reduce((sum: number, f: { points: number }) => sum + f.points, 0)).toBe(listed.score.value);
+    }
+
     await client.put("/preferences", { ...prefsBody, excludeWords: ["Senior"] }).expect(200);
     expect(await items()).toHaveLength(2);
 
@@ -130,7 +145,21 @@ describe("list, filters and tracking", () => {
     await client.delete(`/jobs/${one!.id}/status`).expect(204);
     await client.delete(`/jobs/${one!.id}/status`).expect(204);
     expect(await items()).toHaveLength(1);
+    expect((await client.get("/jobs/counts")).body).toEqual({ jobs: 1, applied: 0, dismissed: 1 });
     await client.get("/jobs/not-a-uuid").expect(400);
+  });
+
+  it("falls back to the first-seen date when a listing has no posting date", async () => {
+    const { client, user } = await onboarded(h);
+    h.provider.result = () => ({ jobs: [job({ postedAt: null })], cursor: null });
+    await h.services.refresh.run(user.id);
+
+    const [found] = (await client.get("/jobs?postedWithin=24h").expect(200)).body.items;
+    expect(found).toMatchObject({ postedAt: null, firstSeenAt: expect.any(String) });
+
+    await h.db.query("UPDATE jobs SET created_at = now() - interval '5 days'");
+    expect((await client.get("/jobs?postedWithin=3d")).body.items).toHaveLength(0);
+    expect((await client.get("/jobs?postedWithin=7d")).body.items).toHaveLength(1);
   });
 
   it("does not let a user reach jobs that were never matched to them", async () => {
@@ -153,6 +182,9 @@ describe("AI scoring", () => {
     expect(h.ai.calls).toHaveLength(2);
     const kinds = (await client.get("/jobs")).body.items.map((j: { score: { kind: string } }) => j.score.kind).sort();
     expect(kinds).toEqual(["ai", "ai", "basic"]);
+    for (const listed of (await client.get("/jobs")).body.items) {
+      expect(listed.scoreFactors.length).toBe(listed.score.kind === "ai" ? 0 : 5);
+    }
 
     // Rules are re-applied, but the paid-for AI score survives.
     await client.put("/preferences", prefsBody).expect(200);

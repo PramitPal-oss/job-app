@@ -4,7 +4,8 @@ import type { z } from "zod";
 import { AppError } from "../../common/errors/app-error";
 import type { AiService } from "../ai/ai.service";
 import type { FetchService } from "./fetch.service";
-import { cursorSchema, POSTED_WITHIN_DAYS, type JobDto, type listJobsSchema } from "./jobs.schema";
+import { cursorSchema, POSTED_WITHIN_DAYS, type JobDto, type jobFiltersSchema, type listJobsSchema } from "./jobs.schema";
+import { Profile } from "../profile/entities/profile.entity";
 import { requireConfirmedProfile, statusKeys } from "./refresh.service";
 
 export type JobRow = {
@@ -14,6 +15,7 @@ export type JobRow = {
   location: string | null;
   work_mode: JobDto["workMode"];
   posted_at: Date | null;
+  created_at: Date;
   description: string;
   possible_duplicate_of: string | null;
   score: number | null;
@@ -21,11 +23,15 @@ export type JobRow = {
   reason: string | null;
   matched_skills: string[] | null;
   missing_skills: string[] | null;
+  factors: JobDto["scoreFactors"] | null;
   sources: JobDto["sources"];
 };
 
-export const JOB_COLUMNS = `j.id, j.title, j.company, j.location, j.work_mode, j.posted_at, j.description, j.possible_duplicate_of,
-  s.score, s.kind, s.reason, s.matched_skills, s.missing_skills,
+/** Many listings arrive without a posting date: then the day we first saw them stands in. */
+const EFFECTIVE_DATE = "COALESCE(j.posted_at, j.created_at)";
+
+export const JOB_COLUMNS = `j.id, j.title, j.company, j.location, j.work_mode, j.posted_at, j.created_at, j.description, j.possible_duplicate_of,
+  s.score, s.kind, s.reason, s.matched_skills, s.missing_skills, s.factors,
   (SELECT COALESCE(json_agg(json_build_object('platform', x.platform, 'url', x.url) ORDER BY x.platform), '[]')
      FROM job_sources x WHERE x.job_id = j.id) AS sources`;
 
@@ -41,10 +47,12 @@ export function toJobDto(row: JobRow): JobDto {
     location: row.location,
     workMode: row.work_mode,
     postedAt: row.posted_at?.toISOString() ?? null,
+    firstSeenAt: row.created_at.toISOString(),
     description: row.description,
     score: row.kind ? { value: row.score!, kind: row.kind, reason: row.reason! } : null,
     matchedSkills: row.matched_skills ?? [],
     missingSkills: row.missing_skills ?? [],
+    scoreFactors: row.factors ?? [],
     possibleDuplicateOf: row.possible_duplicate_of ?? undefined,
     sources: row.sources,
   };
@@ -62,6 +70,39 @@ function decodeCursor(cursor: string, sort: "best" | "newest") {
   throw new AppError(400, "INVALID_CURSOR", "This page link is no longer valid");
 }
 
+type Filters = z.output<typeof jobFiltersSchema>;
+type Facet = "location" | "workMode" | "source";
+
+/** Jobs in the user's list: current profile version, not hidden, not applied or dismissed. */
+const LIST_FROM = "FROM jobs j JOIN job_scores s ON s.job_id = j.id AND s.user_id = $1 AND s.profile_version = $2";
+
+/** Builds WHERE for the list. `skip` leaves one filter out, to count that filter's own options. */
+function listWhere(userId: string, profileVersion: number, filters: Filters, skip?: Facet) {
+  const params: unknown[] = [userId, profileVersion];
+  const param = (value: unknown) => `$${params.push(value)}`;
+  // Values only ever travel as parameters; the SQL text is built from constants.
+  const where = [
+    "NOT s.hidden",
+    "NOT EXISTS (SELECT 1 FROM user_jobs u WHERE u.user_id = $1 AND u.job_id = j.id)",
+  ];
+  if (filters.search) {
+    const p = param(`%${likeEscape(filters.search)}%`);
+    // The description is where skills are named.
+    where.push(`(j.title ILIKE ${p} OR j.company ILIKE ${p} OR j.description ILIKE ${p})`);
+  }
+  if (skip !== "location" && filters.location.length) {
+    where.push(`j.location ILIKE ANY(${param(filters.location.map((l) => `%${likeEscape(l)}%`))})`);
+  }
+  if (skip !== "workMode" && filters.workMode.length) where.push(`j.work_mode = ANY(${param(filters.workMode)})`);
+  if (skip !== "source" && filters.source.length) {
+    where.push(`EXISTS (SELECT 1 FROM job_sources f WHERE f.job_id = j.id AND lower(f.platform) = ANY(${param(filters.source)}))`);
+  }
+  if (filters.postedWithin) {
+    where.push(`${EFFECTIVE_DATE} > now() - make_interval(days => ${param(POSTED_WITHIN_DAYS[filters.postedWithin])})`);
+  }
+  return { where, params, param };
+}
+
 export class JobsService {
   constructor(
     private readonly db: DataSource,
@@ -72,27 +113,11 @@ export class JobsService {
 
   async list(userId: string, query: z.output<typeof listJobsSchema>) {
     const profile = await requireConfirmedProfile(this.db, userId);
-    const params: unknown[] = [userId, profile.profileVersion];
-    const param = (value: unknown) => `$${params.push(value)}`;
-    // Values only ever travel as parameters; the SQL text is built from constants.
-    const where = [
-      "NOT s.hidden",
-      "NOT EXISTS (SELECT 1 FROM user_jobs u WHERE u.user_id = $1 AND u.job_id = j.id)",
-    ];
-    if (query.search) {
-      const p = param(`%${likeEscape(query.search)}%`);
-      where.push(`(j.title ILIKE ${p} OR j.company ILIKE ${p})`);
-    }
-    if (query.location.length) where.push(`j.location ILIKE ANY(${param(query.location.map((l) => `%${likeEscape(l)}%`))})`);
-    if (query.workMode.length) where.push(`j.work_mode = ANY(${param(query.workMode)})`);
-    if (query.source.length) {
-      where.push(`EXISTS (SELECT 1 FROM job_sources f WHERE f.job_id = j.id AND lower(f.platform) = ANY(${param(query.source)}))`);
-    }
-    if (query.postedWithin) {
-      where.push(`j.posted_at > now() - make_interval(days => ${param(POSTED_WITHIN_DAYS[query.postedWithin])})`);
-    }
+    const { where, params, param } = listWhere(userId, profile.profileVersion, query);
+    // Counted before the cursor is added, so the total doesn't shrink from page to page.
+    const total = await this.count(where, params);
 
-    const sortExpression = query.sort === "best" ? "s.score" : "COALESCE(j.posted_at, j.created_at)";
+    const sortExpression = query.sort === "best" ? "s.score" : EFFECTIVE_DATE;
     if (query.cursor) {
       // Keyset pagination: stable even while new jobs arrive.
       const cursor = decodeCursor(query.cursor, query.sort);
@@ -102,7 +127,7 @@ export class JobsService {
 
     const rows: (JobRow & { sort_value: number | string })[] = await this.db.query(
       `SELECT ${JOB_COLUMNS}, ${query.sort === "best" ? "s.score::int" : `(${sortExpression})::text`} AS sort_value
-       FROM jobs j JOIN job_scores s ON s.job_id = j.id AND s.user_id = $1 AND s.profile_version = $2
+       ${LIST_FROM}
        WHERE ${where.join(" AND ")}
        ORDER BY ${sortExpression} DESC, j.id DESC
        LIMIT ${param(query.limit + 1)}`,
@@ -127,8 +152,53 @@ export class JobsService {
     return {
       items: page.map(toJobDto),
       nextCursor,
-      meta: { lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1 },
+      meta: { total, lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1 },
     };
+  }
+
+  private async count(where: string[], params: unknown[]): Promise<number> {
+    const [row] = await this.db.query(`SELECT count(*)::int AS n ${LIST_FROM} WHERE ${where.join(" AND ")}`, params);
+    return row.n;
+  }
+
+  /** Numbers for the navigation. Zero jobs until the profile is confirmed. */
+  async counts(userId: string) {
+    const profile = await this.db.getRepository(Profile).findOneBy({ userId });
+    let jobs = 0;
+    if (profile?.confirmedAt) {
+      const { where, params } = listWhere(userId, profile.profileVersion, { location: [], workMode: [], source: [] });
+      jobs = await this.count(where, params);
+    }
+    const [tracked] = await this.db.query(
+      `SELECT count(*) FILTER (WHERE status = 'applied')::int AS applied,
+              count(*) FILTER (WHERE status = 'dismissed')::int AS dismissed
+       FROM user_jobs WHERE user_id = $1`,
+      [userId],
+    );
+    return { jobs, applied: tracked.applied as number, dismissed: tracked.dismissed as number };
+  }
+
+  /** Filter options with counts. Each group ignores its own selection, so other choices stay visible. */
+  async facets(userId: string, filters: Filters) {
+    const profile = await requireConfirmedProfile(this.db, userId);
+    const group = async (skip: Facet, value: string, join = "") => {
+      const { where, params } = listWhere(userId, profile.profileVersion, filters, skip);
+      const rows: { value: string; count: number }[] = await this.db.query(
+        `SELECT min(${value}) AS value, count(DISTINCT j.id)::int AS count ${LIST_FROM} ${join}
+         WHERE ${where.join(" AND ")} AND ${value} <> ''
+         GROUP BY lower(${value}) ORDER BY count DESC, value LIMIT 30`,
+        params,
+      );
+      return rows;
+    };
+    const all = listWhere(userId, profile.profileVersion, filters);
+    const [total, locations, workModes, sources] = await Promise.all([
+      this.count(all.where, all.params),
+      group("location", "trim(split_part(j.location, ',', 1))"),
+      group("workMode", "j.work_mode"),
+      group("source", "o.platform", "JOIN job_sources o ON o.job_id = j.id"),
+    ]);
+    return { total, locations, workModes, sources };
   }
 
   /** Only jobs that are linked to this user, so ids can't be used to browse others' results. */

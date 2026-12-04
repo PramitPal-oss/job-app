@@ -1,0 +1,80 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Tracker</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--background); color:var(--foreground); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:520px; height:288px; }
+  .brand { fill:var(--brand); }
+  .tint { fill:var(--brand-soft); }
+  [data-theme="dark"] .tint { fill:var(--brand-ink); }
+  .deep { fill:var(--foreground); }
+  .blk { rx:var(--radius-lg); }
+  .chip { rx:var(--radius-sm); }
+  .cut { fill:var(--background); }
+  .on-tint { fill:var(--brand); }
+  [data-theme="dark"] .on-tint { fill:var(--background); }
+  .on-deep { fill:var(--brand); }
+  .words { position:absolute; left:var(--space-8); bottom:var(--space-8); max-width:440px; }
+  .name { margin:0; font-size:96px; line-height:.95; font-weight:600; letter-spacing:-.02em; color:var(--foreground); }
+  .tag { margin:var(--space-3) 0 0 4px; font-size:14px; line-height:20px; color:var(--muted-foreground); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 520 288" width="520" height="288">
+<!--
+  blocks      accent 160x228 slab bled off the top (the one accent, largest) · accent-soft 160x216 tint (accent-ink in dark, where the tint sinks into bg) · ink 152x240 bleeding off the right edge — about 30% of 960x288
+  arrangement staggered stack of three card-like slabs, bottoms on one line space-6 above the edge, space-4 gutters
+  pattern     rows of skill chips, from "dense, scannable job cards with matched-skill chips": 12px chips with radius-sm at a 24px row pitch, cut out of the accent slab and laid in accent over the tint and ink
+  scales      sides in space-2 multiples; gutters space-4; chip gap space-2, row pitch space-6; block corners radius-lg, chip corners radius-sm
+-->
+<rect class="brand blk" x="16" y="-12" width="160" height="228" rx="12"/>
+<rect class="tint blk" x="192" y="48" width="160" height="216" rx="12"/>
+<rect class="deep blk" x="368" y="24" width="152" height="240" rx="12"/>
+<rect class="chip cut" x="32" y="36" width="56" height="12" rx="4"/>
+<rect class="chip cut" x="96" y="36" width="40" height="12" rx="4"/>
+<rect class="chip cut" x="32" y="60" width="32" height="12" rx="4"/>
+<rect class="chip cut" x="72" y="60" width="64" height="12" rx="4"/>
+<rect class="chip cut" x="32" y="84" width="48" height="12" rx="4"/>
+<rect class="chip cut" x="32" y="108" width="40" height="12" rx="4"/>
+<rect class="chip cut" x="80" y="108" width="24" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="84" width="64" height="12" rx="4"/>
+<rect class="chip on-tint" x="284" y="84" width="40" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="108" width="32" height="12" rx="4"/>
+<rect class="chip on-tint" x="252" y="108" width="48" height="12" rx="4"/>
+<rect class="chip on-tint" x="308" y="108" width="24" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="132" width="80" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="156" width="40" height="12" rx="4"/>
+<rect class="chip on-tint" x="260" y="156" width="56" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="180" width="24" height="12" rx="4"/>
+<rect class="chip on-tint" x="244" y="180" width="32" height="12" rx="4"/>
+<rect class="chip on-tint" x="212" y="204" width="72" height="12" rx="4"/>
+<rect class="chip on-tint" x="292" y="204" width="24" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="64" width="48" height="12" rx="4"/>
+<rect class="chip on-deep" x="444" y="64" width="32" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="88" width="72" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="112" width="24" height="12" rx="4"/>
+<rect class="chip on-deep" x="420" y="112" width="40" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="136" width="56" height="12" rx="4"/>
+<rect class="chip on-deep" x="452" y="136" width="24" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="160" width="40" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="184" width="64" height="12" rx="4"/>
+<rect class="chip on-deep" x="460" y="184" width="16" height="12" rx="4"/>
+<rect class="chip on-deep" x="388" y="208" width="32" height="12" rx="4"/>
+<rect class="chip on-deep" x="428" y="208" width="48" height="12" rx="4"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Job<br>Tracker</h1>
+<p class="tag">One CV, one calm list of matching jobs.</p>
+</div>
+</div>
+</body>
+</html>

@@ -8,12 +8,18 @@ const many = z
 
 export const POSTED_WITHIN_DAYS = { "24h": 1, "3d": 3, "7d": 7, "30d": 30 } as const;
 
-export const listJobsSchema = z.object({
+const filterShape = {
   search: z.string().trim().max(100).optional(),
   location: many,
   workMode: many.pipe(z.array(z.enum(["remote", "hybrid", "onsite"]))),
   source: many,
   postedWithin: z.enum(["24h", "3d", "7d", "30d"]).optional(),
+};
+
+export const jobFiltersSchema = z.object(filterShape);
+
+export const listJobsSchema = z.object({
+  ...filterShape,
   sort: z.enum(["best", "newest"]).default("best"),
   cursor: z.string().max(500).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -33,10 +39,14 @@ export const jobSchema = z.object({
   company: z.string(),
   location: z.string().nullable(),
   workMode: z.enum(["remote", "hybrid", "onsite"]).nullable(),
+  /** Null when the source gives no date. Show "Found <firstSeenAt>" then, never "Posted". */
   postedAt: z.string().nullable(),
+  firstSeenAt: z.string(),
   description: z.string(),
   score: z.object({ value: z.number(), kind: z.enum(["ai", "basic"]), reason: z.string() }).nullable(),
   matchedSkills: z.array(z.string()),
+  /** Points per rule. Empty for AI scores, which are explained by their reason only. */
+  scoreFactors: z.array(z.object({ label: z.string(), points: z.number(), max: z.number() })),
   missingSkills: z.array(z.string()),
   possibleDuplicateOf: z.uuid().optional(),
   sources: z.array(z.object({ platform: z.string(), url: z.string() })),
@@ -50,6 +60,8 @@ export const jobListSchema = z.object({
   items: z.array(jobSchema),
   nextCursor: z.string().nullable(),
   meta: z.object({
+    /** Jobs matching the current search and filters. */
+    total: z.number(),
     lastUpdatedAt: z.string().nullable(),
     usage,
     aiUsage: usage,
@@ -59,3 +71,9 @@ export const jobListSchema = z.object({
 });
 
 export const trackedListSchema = z.object({ items: z.array(jobSchema.extend({ markedAt: z.string() })) });
+
+export const jobCountsSchema = z.object({ jobs: z.number(), applied: z.number(), dismissed: z.number() });
+
+const facet = z.array(z.object({ value: z.string(), count: z.number() }));
+
+export const jobFacetsSchema = z.object({ total: z.number(), locations: facet, workModes: facet, sources: facet });

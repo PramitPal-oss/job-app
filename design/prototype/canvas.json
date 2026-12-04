@@ -1,0 +1,60 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T16:57:24Z"
+ },
+ "title": "Job Tracker prototype",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Prototype \u2014 desktop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Phone.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prototype \u2014 phone",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Phone.dc.html"
+ ],
+ "notes": {
+  "flow": {
+   "x": 0,
+   "y": -300,
+   "text": "Job Tracker \u2014 clickable prototype",
+   "kind": "title1",
+   "maxW": 1910
+  },
+  "how": {
+   "x": 1990,
+   "y": 0,
+   "w": 320,
+   "text": "Press Play on either artboard.\n\nSign in with any email, then code 123456 (000000 = expired; 5 wrong codes = locked).\n\nUse a sample CV on the upload step, or try the unreadable one.\n\nJobs: Sort select, + Location / Work mode / Source / Posted filters (search, multi-select, counts), account menu at the bottom of the sidebar (theme switch). Arrow keys and Esc work in every menu.\n\nOpen job \u2192 \"Did you apply?\" appears as if you came back to the tab.\n\nTweaks: dark mode, job list state, start screen.",
+   "color": "teal"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Job Tracker",
+   "namespace": "jobtracker",
+   "artifact": "https://claude.ai/code/artifact/04fc31bd-f59e-44b8-a38e-da87487e95bf",
+   "version": "1796059647-a19b",
+   "copiedAt": "2026-11-30T17:27:39Z"
+  }
+ ]
+}

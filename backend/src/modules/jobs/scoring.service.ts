@@ -61,15 +61,16 @@ export class ScoringService {
         const s = basicScore(candidate, job);
         // An existing AI score is kept; only its visibility follows the current rules.
         await m.query(
-          `INSERT INTO job_scores AS s (user_id, job_id, profile_version, score, kind, reason, matched_skills, missing_skills, hidden)
-           VALUES ($1, $2, $3, $4, 'basic', $5, $6, $7, $8)
+          `INSERT INTO job_scores AS s (user_id, job_id, profile_version, score, kind, reason, matched_skills, missing_skills, hidden, factors)
+           VALUES ($1, $2, $3, $4, 'basic', $5, $6, $7, $8, $9::jsonb)
            ON CONFLICT (user_id, job_id, profile_version) DO UPDATE SET
              hidden = EXCLUDED.hidden,
              score = CASE WHEN s.kind = 'basic' THEN EXCLUDED.score ELSE s.score END,
              reason = CASE WHEN s.kind = 'basic' THEN EXCLUDED.reason ELSE s.reason END,
              matched_skills = CASE WHEN s.kind = 'basic' THEN EXCLUDED.matched_skills ELSE s.matched_skills END,
-             missing_skills = CASE WHEN s.kind = 'basic' THEN EXCLUDED.missing_skills ELSE s.missing_skills END`,
-          [userId, job.id, profile.profileVersion, s.score, s.reason, s.matchedSkills, s.missingSkills, s.hidden],
+             missing_skills = CASE WHEN s.kind = 'basic' THEN EXCLUDED.missing_skills ELSE s.missing_skills END,
+             factors = CASE WHEN s.kind = 'basic' THEN EXCLUDED.factors ELSE s.factors END`,
+          [userId, job.id, profile.profileVersion, s.score, s.reason, s.matchedSkills, s.missingSkills, s.hidden, JSON.stringify(s.factors)],
         );
       }
     });
@@ -125,7 +126,7 @@ export class ScoringService {
           `Candidate: ${candidate}\n<${marker}>\n${job.title} at ${job.company}\n${job.description.slice(0, 6000)}\n</${marker}>`,
         );
         await this.db.query(
-          `UPDATE job_scores SET score = $4, kind = 'ai', reason = $5, matched_skills = $6, missing_skills = $7, created_at = now()
+          `UPDATE job_scores SET score = $4, kind = 'ai', reason = $5, matched_skills = $6, missing_skills = $7, factors = '[]', created_at = now()
            WHERE user_id = $1 AND job_id = $2 AND profile_version = $3`,
           [userId, job.id, profile.profileVersion, Math.round(result.score), result.reason, result.matchedSkills, result.missingSkills],
         );

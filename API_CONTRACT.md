@@ -21,6 +21,8 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | DELETE /profile | | 204 |
 | GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
 | GET /jobs | `search, location, workMode, source, postedWithin (24h,3d,7d,30d), sort (best,newest), cursor, limit` | `{items, nextCursor, meta}` |
+| GET /jobs/counts | | `{jobs, applied, dismissed}` (navigation badges) |
+| GET /jobs/facets | same filters as GET /jobs | `{total, locations, workModes, sources}`, each `[{value, count}]` |
 | GET /jobs/:id | | `{job}` |
 | POST /jobs/refresh | | 202 `{status}` |
 | POST /jobs/:id/applied, /jobs/:id/dismissed | | 204 |
@@ -29,9 +31,14 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 
 `profile` = `{skills, yearsExperience, titles, workHistory[{company,title,start?,end?,summary?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
 
-`Job` = `{id, title, company, location, workMode, postedAt, description, score: {value, kind, reason} | null, matchedSkills, missingSkills, possibleDuplicateOf?, sources: [{platform, url}]}`
+`Job` = `{id, title, company, location, workMode, postedAt, firstSeenAt, description, score: {value, kind, reason} | null, matchedSkills, missingSkills, scoreFactors: [{label, points, max}], possibleDuplicateOf?, sources: [{platform, url}]}`
 
-`meta` = `{lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed}`
+Dates: many listings have no posting date, so `postedAt` can be `null`. Show "Posted ..." from `postedAt`,
+otherwise "Found ..." from `firstSeenAt`. `postedWithin` and `sort=newest` fall back to `firstSeenAt` too.
+
+`scoreFactors` is empty for AI scores: show only the reason for those. `search` covers title, company and description.
+
+`meta` = `{total, lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed}`
 
 A refresh runs in the background: after 202, poll `GET /jobs` until `lastUpdatedAt` changes or `lastFetchFailed` is true.
 

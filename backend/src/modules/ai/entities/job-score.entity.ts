@@ -3,6 +3,7 @@ import { Job } from "../../jobs/entities/job.entity";
 import { User } from "../../users/entities/user.entity";
 
 export type ScoreKind = "ai" | "basic";
+export type ScoreFactor = { label: string; points: number; max: number };
 
 /** Keyed by (user, job, profile version): this is the score cache. */
 @Entity("job_scores")
@@ -40,6 +41,9 @@ export class JobScore {
 
   @Column({ name: "missing_skills", type: "text", array: true, default: () => "'{}'" })
   missingSkills!: string[];
+
+  @Column({ type: "jsonb", default: () => "'[]'" })
+  factors!: ScoreFactor[];
 
   @Column({ type: "boolean", default: false })
   hidden!: boolean;
