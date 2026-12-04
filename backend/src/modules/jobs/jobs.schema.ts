@@ -67,6 +67,7 @@ export const jobListSchema = z.object({
     aiUsage: usage,
     aiLimitReached: z.boolean(),
     lastFetchFailed: z.boolean(),
+    refreshing: z.boolean(),
   }),
 });
 

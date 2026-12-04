@@ -55,6 +55,10 @@ Never commit `.env`.
   Preferences and profile edits re-run the rules immediately.
 - **Embeddings**: `EMBEDDINGS_ENABLED=true` only reorders which jobs get AI scored.
 
+## City data
+`src/modules/locations/cities-in.json` is built from [GeoNames](https://www.geonames.org) `cities5000`
+(CC BY 4.0), filtered to India. The search country is set by `JSEARCH_COUNTRY`.
+
 ## Background jobs
 BullMQ runs inside the API process (`RUN_WORKER=true`). With several instances, set it to `false` on all but one.
 The daily refresh runs at `DAILY_REFRESH_CRON` (UTC).

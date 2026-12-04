@@ -19,7 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // next-themes sets the class before hydration, hence suppressHydrationWarning.
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
-      <body className="font-sans">
+      {/* Extensions (e.g. ColorZilla) add attributes to <body> before React loads. */}
+      <body className="font-sans" suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

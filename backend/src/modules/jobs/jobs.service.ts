@@ -39,6 +39,9 @@ export const JOB_COLUMNS = `j.id, j.title, j.company, j.location, j.work_mode, j
 export const LATEST_SCORE = `LEFT JOIN LATERAL (
   SELECT * FROM job_scores WHERE user_id = $1 AND job_id = j.id ORDER BY profile_version DESC LIMIT 1) s ON true`;
 
+/** Two publisher names can point at the same page; show that link once. */
+const uniqueByUrl = (sources: JobDto["sources"]) => [...new Map(sources.map((s) => [s.url, s])).values()];
+
 export function toJobDto(row: JobRow): JobDto {
   return {
     id: row.id,
@@ -54,7 +57,7 @@ export function toJobDto(row: JobRow): JobDto {
     missingSkills: row.missing_skills ?? [],
     scoreFactors: row.factors ?? [],
     possibleDuplicateOf: row.possible_duplicate_of ?? undefined,
-    sources: row.sources,
+    sources: uniqueByUrl(row.sources),
   };
 }
 
@@ -142,9 +145,10 @@ export class JobsService {
         : null;
 
     const keys = statusKeys(userId);
-    const [lastUpdatedAt, failed, usage, aiUsage, aiLimitReached] = await Promise.all([
+    const [lastUpdatedAt, failed, running, usage, aiUsage, aiLimitReached] = await Promise.all([
       this.redis.get(keys.lastUpdated),
       this.redis.exists(keys.failed),
+      this.redis.exists(keys.running),
       this.fetcher.usage(),
       this.ai.usage(),
       this.ai.limitReached(),
@@ -152,7 +156,7 @@ export class JobsService {
     return {
       items: page.map(toJobDto),
       nextCursor,
-      meta: { total, lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1 },
+      meta: { total, lastUpdatedAt, usage, aiUsage, aiLimitReached, lastFetchFailed: failed === 1, refreshing: running === 1 },
     };
   }
 

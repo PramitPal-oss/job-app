@@ -149,6 +149,14 @@ describe("list, filters and tracking", () => {
     await client.get("/jobs/not-a-uuid").expect(400);
   });
 
+  it("lists the same link once, even under two source names", async () => {
+    const { client, user } = await onboarded(h);
+    const url = "https://example.invalid/same";
+    h.provider.result = () => ({ jobs: [job({ sources: [{ platform: "LinkedIn", externalId: "s1", url }, { platform: "LinkedIn India", externalId: "s1", url }] })], cursor: null });
+    await h.services.refresh.run(user.id);
+    expect((await client.get("/jobs")).body.items[0].sources).toHaveLength(1);
+  });
+
   it("falls back to the first-seen date when a listing has no posting date", async () => {
     const { client, user } = await onboarded(h);
     h.provider.result = () => ({ jobs: [job({ postedAt: null })], cursor: null });
@@ -222,11 +230,14 @@ describe("refresh", () => {
   it("queues once, then enforces the cooldown", async () => {
     const { client, user } = await onboarded(h);
     h.queued.length = 0;
-    await client.post("/jobs/refresh").expect(202);
+    expect((await client.post("/jobs/refresh").expect(202)).body.retryAfter).toBe(900);
+    expect((await client.get("/jobs")).body.meta.refreshing).toBe(true);
     const again = await client.post("/jobs/refresh").expect(429);
     expect(again.body.error.code).toBe("REFRESH_COOLDOWN");
     expect(again.body.error.retryAfter).toBeGreaterThan(800);
     expect(h.queued).toEqual([user.id]);
+    await h.services.refresh.run(user.id);
+    expect((await client.get("/jobs")).body.meta.refreshing).toBe(false);
   });
 
   it("runs through a real BullMQ queue and worker", async () => {

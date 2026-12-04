@@ -3,7 +3,10 @@ import { EMBEDDING_DIMENSIONS } from "../../../common/db/constants";
 import { User } from "../../users/entities/user.entity";
 
 export type ProfileSource = "ai" | "manual";
-export type WorkHistoryItem = { company: string; title: string; start?: string; end?: string; summary?: string };
+/** `summary` and `description` hold one bullet point per line. */
+export type WorkHistoryItem = { company: string; title: string; location?: string; start?: string; end?: string; summary?: string };
+export type EducationItem = { institution: string; degree: string; location?: string; start?: string; end?: string; grade?: string };
+export type ProjectItem = { name: string; technologies?: string; description?: string };
 
 @Entity("profiles")
 @Check("chk_profiles_source", `"source" IN ('ai', 'manual')`)
@@ -27,6 +30,12 @@ export class Profile {
 
   @Column({ name: "work_history", type: "jsonb", default: () => "'[]'" })
   workHistory!: WorkHistoryItem[];
+
+  @Column({ type: "jsonb", default: () => "'[]'" })
+  education!: EducationItem[];
+
+  @Column({ type: "jsonb", default: () => "'[]'" })
+  projects!: ProjectItem[];
 
   @Column({ type: "text", nullable: true })
   summary!: string | null;

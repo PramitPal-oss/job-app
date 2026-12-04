@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { searchCities } from "../../src/modules/locations/locations.service";
+import { shapeOnly } from "../../src/modules/ai/ai.service";
+import { aiProfileSchema } from "../../src/modules/profile/profile.schema";
 import { compareKeys, normalizedKey } from "../../src/modules/jobs/dedupe";
 import { buildQueries } from "../../src/modules/jobs/fetch.service";
 import { createJSearchProvider, mapJSearchJob } from "../../src/modules/jobs/providers/jsearch.provider";
@@ -53,6 +57,19 @@ describe("basic score", () => {
     expect(basicScore(candidate, { ...posting, description: "internal tools in React" }).hidden).toBe(false);
   });
 
+  it("treats different spellings of a skill as the same", () => {
+    const own = { ...candidate, skills: ["React.js", "Express.js", "HTML5", "NodeJS"] };
+    const result = basicScore(own, { ...posting, description: "React, Express, HTML and Node.js" });
+    expect(result.matchedSkills).toEqual(["React.js", "Express.js", "HTML5", "NodeJS"]);
+    expect(result.missingSkills).toEqual([]);
+    expect(mentions("We use ReactJS", "React")).toBe(true);
+  });
+
+  it("treats old and new city names as one place", () => {
+    const result = basicScore({ ...candidate, locations: ["Bengaluru"] }, { ...posting, location: "Bangalore, Karnataka" });
+    expect(result.factors).toContainEqual({ label: "Location is in your preferences", points: 10, max: 10 });
+  });
+
   it("matches whole terms only", () => {
     expect(mentions("JavaScript", "Java")).toBe(false);
     expect(mentions("C++ and .NET.", "C")).toBe(false);
@@ -98,6 +115,25 @@ describe("JSearch", () => {
   });
 });
 
+describe("AI schema", () => {
+  it("sends Gemini the shape without the limits", () => {
+    const sent = JSON.stringify(shapeOnly(z.toJSONSchema(aiProfileSchema, { io: "input" })));
+    expect(sent).not.toMatch(/maxItems|maxLength|minimum|maximum|\$schema/);
+    expect(sent).toContain("bullets");
+  });
+});
+
+describe("city search", () => {
+  it("lists big cities first and finds old names", () => {
+    expect(searchCities("").slice(0, 3).map((c) => c.name)).toContain("Mumbai");
+    expect(searchCities("kolk")[0]).toEqual({ name: "Kolkata", state: "West Bengal" });
+    expect(searchCities("Bangal")[0]!.name).toBe("Bengaluru");
+    expect(searchCities("gurgaon")[0]!.name).toBe("Gurugram");
+    expect(searchCities("zzzzz")).toEqual([]);
+    expect(searchCities("a")).toHaveLength(20);
+  });
+});
+
 describe("CV safety", () => {
   it("rejects a zip that declares a huge unpacked size", () => {
     const entry = Buffer.alloc(46);
@@ -109,5 +145,6 @@ describe("CV safety", () => {
   it("scrubs emails, links and phone numbers but keeps year ranges", () => {
     const out = scrubIdentifiers("a.b@x.co https://x.co/me +91 98765-43210 worked 2019 - 2023");
     expect(out).toBe("[email] [link] [phone] worked 2019 - 2023");
+    expect(scrubIdentifiers("linkedin.com/in/someone github.com/x me-site.vercel.app Node.js Next.js")).toBe("[link] [link] [link] Node.js Next.js");
   });
 });

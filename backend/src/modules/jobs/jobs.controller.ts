@@ -19,8 +19,8 @@ export function jobsController(jobs: JobsService, refresh: RefreshService) {
       res.json({ job: await jobs.get(userId(req), jobIdSchema.parse(req.params).id) });
     },
     async refresh(req: Request, res: Response) {
-      await refresh.request(userId(req));
-      res.status(202).json({ status: "queued" });
+      const { retryAfter } = await refresh.request(userId(req));
+      res.status(202).json({ status: "queued", retryAfter });
     },
   };
 }

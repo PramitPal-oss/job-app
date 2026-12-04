@@ -13,6 +13,7 @@ import { authController } from './modules/auth/auth.controller';
 import { requireAuth } from './modules/auth/auth.middleware';
 import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { locationsRoutes } from "./modules/locations/locations.routes";
 import { jobsController } from './modules/jobs/jobs.controller';
 import { jobsRoutes } from './modules/jobs/jobs.routes';
 import { preferencesController } from './modules/preferences/preferences.controller';
@@ -77,6 +78,7 @@ export function createApp(infra: Infrastructure, services: Services = createServ
     express.json({ limit: '100kb' }),
     authRoutes(authController(services.otp, services.tokens, services.users)),
     usersRoutes(auth, services.users),
+    locationsRoutes(auth),
     profileRoutes(auth, profileController(services.profiles), redis, env.CV_MAX_BYTES),
     preferencesRoutes(auth, preferencesController(services.preferences)),
     trackingRoutes(auth, trackingController(services.tracking)),

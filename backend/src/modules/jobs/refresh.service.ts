@@ -10,6 +10,7 @@ export const statusKeys = (userId: string) => ({
   lastUpdated: `jobs:updated:${userId}`,
   failed: `jobs:failed:${userId}`,
   cooldown: `jobs:cooldown:${userId}`,
+  running: `jobs:running:${userId}`,
 });
 
 export async function requireConfirmedProfile(db: DataSource, userId: string) {
@@ -44,24 +45,36 @@ export class RefreshService {
     if (!(await this.redis.set(cooldown, "1", "EX", this.cooldownSeconds, "NX"))) {
       throw new AppError(429, "REFRESH_COOLDOWN", "Jobs were refreshed recently", Math.max(await this.redis.ttl(cooldown), 1));
     }
+    const { running } = statusKeys(userId);
+    // The TTL is a safety net in case a worker dies mid-search.
+    await this.redis.set(running, "1", "EX", 180);
     try {
       await this.queue.enqueue(userId);
     } catch (err) {
-      await this.redis.del(cooldown);
+      await this.redis.del(cooldown, running);
       throw err;
     }
+    return { retryAfter: this.cooldownSeconds };
   }
 
   /** What the worker runs: fetch, basic score, then AI score. */
   async run(userId: string) {
-    await requireConfirmedProfile(this.db, userId);
-    const fetched = await this.fetcher.run(userId);
-    await this.scoring.rescoreBasic(userId);
     const keys = statusKeys(userId);
+    let fetched;
+    try {
+      await requireConfirmedProfile(this.db, userId);
+      fetched = await this.fetcher.run(userId);
+      await this.scoring.rescoreBasic(userId);
+    } catch (err) {
+      await this.redis.del(keys.running);
+      throw err;
+    }
     if (fetched.failed) await this.redis.set(keys.failed, "1");
     else await this.redis.del(keys.failed);
     // Only a real search moves "last updated".
     if (fetched.requests > 0 && !fetched.failed) await this.redis.set(keys.lastUpdated, new Date().toISOString());
+    // New jobs are visible now; AI scores arrive afterwards.
+    await this.redis.del(keys.running);
     const aiScored = await this.scoring.scoreWithAi(userId);
     return { ...fetched, aiScored };
   }

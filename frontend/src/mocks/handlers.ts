@@ -1,0 +1,210 @@
+import { delay, http, HttpResponse } from "msw"
+
+import { API_URL } from "@/lib/api/client"
+import type { Job, Preferences, Profile, ProfileInput } from "@/lib/api/types"
+import { sampleJobs, samplePreferences, sampleProfile } from "./data"
+
+/**
+ * In-memory stand-in for the API. Code 123456 signs in; 000000 is "expired".
+ * localStorage "jt-mock-scenario": "ai-limit" | "search-limit" | "fetch-failed" | "jobs-error" | "cv-unreadable".
+ */
+type State = {
+  signedIn: boolean
+  email: string
+  attempts: number
+  profile: Profile | null
+  preferences: Preferences
+  jobs: Job[]
+  status: Record<string, { status: "applied" | "dismissed"; markedAt: string }>
+}
+
+export const freshState = (over: Partial<State> = {}): State => ({
+  signedIn: false,
+  email: "you@example.com",
+  attempts: 0,
+  profile: null,
+  preferences: { titles: [], skills: [], minExperience: null, maxExperience: null, locations: [], workModes: [], excludeWords: [] },
+  jobs: sampleJobs(),
+  status: {},
+  ...over,
+})
+
+export const onboardedState = () => freshState({ signedIn: true, profile: { ...sampleProfile }, preferences: { ...samplePreferences } })
+
+const STORE = "jt-mock-state"
+let state: State = load()
+
+function load(): State {
+  const saved = globalThis.sessionStorage?.getItem(STORE)
+  return saved ? JSON.parse(saved) : freshState()
+}
+const save = () => globalThis.sessionStorage?.setItem(STORE, JSON.stringify(state))
+export function setMockState(next: State) {
+  state = next
+  save()
+}
+
+const scenario = () => globalThis.localStorage?.getItem("jt-mock-scenario")
+const url = (path: string) => `${API_URL}${path}`
+const fail = (status: number, code: string, message: string, retryAfter?: number) =>
+  HttpResponse.json({ error: { code, message, retryAfter } }, { status })
+const done = () => {
+  save()
+  return new HttpResponse(null, { status: 204 })
+}
+const authed = () => (state.signedIn ? null : fail(401, "UNAUTHENTICATED", "Sign in first"))
+const user = () => ({ id: "u1", email: state.email, createdAt: new Date().toISOString(), profileConfirmed: Boolean(state.profile?.confirmedAt) })
+
+function visible(request: Request) {
+  const q = new URL(request.url).searchParams
+  const list = (name: string) => q.get(name)?.toLowerCase().split(",") ?? []
+  const search = q.get("search")?.toLowerCase()
+  const items = state.jobs.filter(
+    (j) =>
+      !state.status[j.id] &&
+      (!search || `${j.title} ${j.company} ${j.description}`.toLowerCase().includes(search)) &&
+      (!list("location").length || list("location").some((l) => j.location?.toLowerCase().includes(l))) &&
+      (!list("workMode").length || list("workMode").includes((j.workMode ?? "").toLowerCase())) &&
+      (!list("source").length || j.sources.some((s) => list("source").includes(s.platform.toLowerCase())))
+  )
+  return items.sort((a, b) =>
+    q.get("sort") === "newest" ? (b.postedAt ?? b.firstSeenAt).localeCompare(a.postedAt ?? a.firstSeenAt) : (b.score?.value ?? 0) - (a.score?.value ?? 0)
+  )
+}
+
+function counted(values: string[]) {
+  const map = new Map<string, number>()
+  for (const v of values) map.set(v, (map.get(v) ?? 0) + 1)
+  return [...map].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count)
+}
+
+export const handlers = [
+  http.post(url("/auth/request-otp"), async () => {
+    state.attempts = 0
+    save()
+    return HttpResponse.json({ expiresIn: 300, resendIn: 60 })
+  }),
+  http.post(url("/auth/verify-otp"), async ({ request }) => {
+    const { email, code } = (await request.json()) as { email: string; code: string }
+    if (code === "000000") return fail(400, "OTP_EXPIRED", "This code has expired. Request a new one.")
+    if (code !== "123456") {
+      state.attempts += 1
+      save()
+      return state.attempts >= 5
+        ? fail(429, "TOO_MANY_ATTEMPTS", "Too many attempts. Request a new code.")
+        : fail(400, "OTP_INVALID", "That code isn't right")
+    }
+    state.signedIn = true
+    state.email = email
+    save()
+    return HttpResponse.json({ user: user() })
+  }),
+  http.post(url("/auth/refresh"), () => authed() ?? done()),
+  http.post(url("/auth/logout"), () => {
+    state.signedIn = false
+    return done()
+  }),
+  http.get(url("/me"), () => authed() ?? HttpResponse.json({ user: user() })),
+
+  http.get(url("/profile"), () => authed() ?? (state.profile ? HttpResponse.json({ profile: state.profile }) : fail(404, "PROFILE_NOT_FOUND", "No profile yet"))),
+  http.put(url("/profile"), async ({ request }) => {
+    const input = (await request.json()) as ProfileInput
+    state.profile = { ...input, source: "manual", confirmedAt: state.profile?.confirmedAt ?? null, cvUploadedAt: state.profile?.cvUploadedAt ?? null, profileVersion: (state.profile?.profileVersion ?? 0) + 1 }
+    save()
+    return HttpResponse.json({ profile: state.profile })
+  }),
+  http.post(url("/profile/confirm"), () => {
+    if (!state.profile) return fail(404, "PROFILE_NOT_FOUND", "No profile yet")
+    state.profile.confirmedAt = new Date().toISOString()
+    save()
+    return HttpResponse.json({ profile: state.profile })
+  }),
+  http.post(url("/profile/cv"), async () => {
+    await delay(600)
+    if (scenario() === "cv-unreadable") return fail(422, "CV_UNREADABLE", "We couldn't read this CV.")
+    state.profile = { ...sampleProfile, confirmedAt: null, cvUploadedAt: new Date().toISOString() }
+    save()
+    return HttpResponse.json({ profile: state.profile, notice: "" }, { status: 201 })
+  }),
+  http.delete(url("/profile/cv"), () => {
+    if (state.profile) state.profile.cvUploadedAt = null
+    save()
+    return HttpResponse.json({ profile: state.profile })
+  }),
+  http.delete(url("/profile"), () => {
+    state.profile = null
+    return done()
+  }),
+
+  http.get(url("/locations/cities"), ({ request }) => {
+    const q = new URL(request.url).searchParams.get("q")?.toLowerCase() ?? ""
+    const cities = [["Mumbai", "Maharashtra"], ["Bengaluru", "Karnataka"], ["Kolkata", "West Bengal"], ["Pune", "Maharashtra"]]
+    return HttpResponse.json({ country: "IN", cities: cities.filter(([n]) => n!.toLowerCase().startsWith(q)).map(([name, state]) => ({ name, state })) })
+  }),
+
+  http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences })),
+  http.put(url("/preferences"), async ({ request }) => {
+    state.preferences = (await request.json()) as Preferences
+    save()
+    return HttpResponse.json({ preferences: state.preferences })
+  }),
+
+  http.get(url("/jobs"), ({ request }) => {
+    if (scenario() === "jobs-error") return fail(500, "INTERNAL_ERROR", "Something went wrong")
+    const items = visible(request)
+    const full = scenario() === "search-limit"
+    return (
+      authed() ??
+      HttpResponse.json({
+        items,
+        nextCursor: null,
+        meta: {
+          total: items.length,
+          lastUpdatedAt: new Date().toISOString(),
+          usage: { used: full ? 200 : 4, limit: 200 },
+          aiUsage: { used: scenario() === "ai-limit" ? 50 : 7, limit: 50 },
+          aiLimitReached: scenario() === "ai-limit",
+          lastFetchFailed: scenario() === "fetch-failed",
+          refreshing: false,
+        },
+      })
+    )
+  }),
+  http.get(url("/jobs/counts"), () => {
+    const statuses = Object.values(state.status)
+    return HttpResponse.json({
+      jobs: state.jobs.length - statuses.length,
+      applied: statuses.filter((s) => s.status === "applied").length,
+      dismissed: statuses.filter((s) => s.status === "dismissed").length,
+    })
+  }),
+  http.get(url("/jobs/facets"), ({ request }) => {
+    const items = visible(request)
+    return HttpResponse.json({
+      total: items.length,
+      locations: counted(items.flatMap((j) => (j.location ? [j.location] : []))),
+      workModes: counted(items.flatMap((j) => (j.workMode ? [j.workMode] : []))),
+      sources: counted(items.flatMap((j) => j.sources.map((s) => s.platform))),
+    })
+  }),
+  http.post(url("/jobs/refresh"), () => HttpResponse.json({ status: "queued", retryAfter: 900 }, { status: 202 })),
+  ...(["applied", "dismissed"] as const).flatMap((status) => [
+    http.get(url(`/jobs/${status}`), () =>
+      HttpResponse.json({
+        items: state.jobs.filter((j) => state.status[j.id]?.status === status).map((j) => ({ ...j, markedAt: state.status[j.id]!.markedAt })),
+      })
+    ),
+    http.post(url(`/jobs/:id/${status}`), ({ params }) => {
+      state.status[params.id as string] = { status, markedAt: new Date().toISOString() }
+      return done()
+    }),
+  ]),
+  http.delete(url("/jobs/:id/status"), ({ params }) => {
+    delete state.status[params.id as string]
+    return done()
+  }),
+  http.get(url("/jobs/:id"), ({ params }) => {
+    const found = state.jobs.find((j) => j.id === params.id)
+    return found ? HttpResponse.json({ job: found }) : fail(404, "JOB_NOT_FOUND", "Job not found")
+  }),
+]

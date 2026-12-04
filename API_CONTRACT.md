@@ -16,20 +16,25 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | POST /auth/refresh, /auth/logout | | 204 |
 | GET /me | | `{user: {id, email, createdAt, profileConfirmed}}` |
 | POST /profile/cv | multipart, field `file` | 201 `{profile, notice}` |
-| GET, PUT /profile | PUT: `{skills, yearsExperience, titles, workHistory, summary}` | `{profile}` |
+| GET, PUT /profile | PUT: `{skills, yearsExperience, titles, workHistory, education, projects, summary}` | `{profile}` |
 | POST /profile/confirm, DELETE /profile/cv | | `{profile}` |
 | DELETE /profile | | 204 |
 | GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
+| GET /locations/cities?q= | | `{country: "IN", cities: [{name, state}]}` (max 20) |
 | GET /jobs | `search, location, workMode, source, postedWithin (24h,3d,7d,30d), sort (best,newest), cursor, limit` | `{items, nextCursor, meta}` |
 | GET /jobs/counts | | `{jobs, applied, dismissed}` (navigation badges) |
 | GET /jobs/facets | same filters as GET /jobs | `{total, locations, workModes, sources}`, each `[{value, count}]` |
 | GET /jobs/:id | | `{job}` |
-| POST /jobs/refresh | | 202 `{status}` |
+| POST /jobs/refresh | | 202 `{status, retryAfter}` (cooldown seconds) |
 | POST /jobs/:id/applied, /jobs/:id/dismissed | | 204 |
 | DELETE /jobs/:id/status | | 204 |
 | GET /jobs/applied, /jobs/dismissed | | `{items}` (each with `markedAt`) |
 
-`profile` = `{skills, yearsExperience, titles, workHistory[{company,title,start?,end?,summary?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
+`profile` = `{skills, yearsExperience, titles, workHistory[{company,title,location?,start?,end?,summary?}], education[{institution,degree,location?,start?,end?,grade?}], projects[{name,technologies?,description?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
+
+Preferences need at least one city in `locations`. City data: GeoNames, CC BY 4.0.
+
+Work `summary` and project `description` hold one bullet point per line.
 
 `Job` = `{id, title, company, location, workMode, postedAt, firstSeenAt, description, score: {value, kind, reason} | null, matchedSkills, missingSkills, scoreFactors: [{label, points, max}], possibleDuplicateOf?, sources: [{platform, url}]}`
 
@@ -38,9 +43,9 @@ otherwise "Found ..." from `firstSeenAt`. `postedWithin` and `sort=newest` fall 
 
 `scoreFactors` is empty for AI scores: show only the reason for those. `search` covers title, company and description.
 
-`meta` = `{total, lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed}`
+`meta` = `{total, lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed, refreshing}`
 
-A refresh runs in the background: after 202, poll `GET /jobs` until `lastUpdatedAt` changes or `lastFetchFailed` is true.
+A refresh runs in the background: after 202, poll `GET /jobs` while `meta.refreshing` is true.
 
 ## Error codes
 `VALIDATION_ERROR, INVALID_JSON, CSRF_REJECTED, UNAUTHENTICATED, NOT_FOUND, RATE_LIMITED, RESEND_TOO_SOON,

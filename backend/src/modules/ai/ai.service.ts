@@ -4,6 +4,18 @@ import { dayPeriod, type QuotaService } from "../search/quota.service";
 import type { AiClient } from "./ai.client";
 import { AiLimitError, AiUnavailableError } from "./ai.errors";
 
+const LIMIT_KEYWORDS = new Set(["$schema", "maxItems", "minItems", "maxLength", "minLength", "maximum", "minimum"]);
+
+/**
+ * Gemini rejects schemas with many nested limits ("too many states"). It gets the shape only;
+ * the limits are still enforced when Zod validates the reply.
+ */
+export function shapeOnly(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(shapeOnly);
+  if (!node || typeof node !== "object") return node;
+  return Object.fromEntries(Object.entries(node).filter(([key]) => !LIMIT_KEYWORDS.has(key)).map(([key, value]) => [key, shapeOnly(value)]));
+}
+
 export type AiLimits = { generate: number; embed: number };
 
 /** Adds the daily quota and output validation around the raw client. */
@@ -34,8 +46,7 @@ export class AiService {
 
     let raw: unknown;
     try {
-      const { $schema: _, ...jsonSchema } = z.toJSONSchema(schema, { io: "input" });
-      raw = await this.client.generateJson({ system, prompt, schema: jsonSchema });
+      raw = await this.client.generateJson({ system, prompt, schema: shapeOnly(z.toJSONSchema(schema, { io: "input" })) });
     } catch (err) {
       // Google's own limit can be lower than ours: remember it for the rest of the day.
       if (err instanceof AiLimitError) await this.redis.set(this.flag(), "1", "EX", 86_400);

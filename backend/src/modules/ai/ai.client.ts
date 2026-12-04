@@ -35,7 +35,7 @@ export function createGeminiClient(env: Env): AiClient {
             systemInstruction: system,
             responseMimeType: "application/json",
             responseJsonSchema: schema,
-            abortSignal: AbortSignal.timeout(45_000),
+            abortSignal: AbortSignal.timeout(90_000),
           },
         });
         return response.text;

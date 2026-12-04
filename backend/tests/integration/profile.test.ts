@@ -42,7 +42,15 @@ function pdf(text: string) {
 const upload = (client: Client, file: Buffer, contentType: string) =>
   client.send("post", "/profile/cv").attach("file", file, { filename: "cv", contentType });
 
-const aiProfile = { skills: ["TypeScript", "typescript", "React"], yearsExperience: 3, titles: ["Full Stack Developer"], workHistory: [], summary: "Builds web apps." };
+const aiProfile = {
+  skills: ["TypeScript", "typescript", "React"],
+  yearsExperience: 3,
+  titles: ["Full Stack Developer"],
+  workHistory: [{ company: "Example Widgets", title: "Engineer", location: "Kolkata", start: "Jun 2023", end: "Present", bullets: ["• Built dashboards.", "Cut load time by 40%."] }],
+  education: [{ institution: "Example Institute", degree: "B.Tech", end: "2019", grade: "7.5/10" }],
+  projects: [{ name: "Todo", technologies: "React, Node.js", bullets: ["Shipped it."] }],
+  summary: "Builds web apps.",
+};
 
 async function signedIn() {
   const client = new Client(h);
@@ -59,6 +67,10 @@ describe("CV upload", () => {
       const res = await upload(client, await build(), mime).expect(201);
       expect(res.body.profile).toMatchObject({ skills: ["typescript", "React"], source: "ai", confirmedAt: null, profileVersion: 1 });
       expect(res.body.notice).toMatch(/identifying details/);
+      // Every bullet survives, one per line.
+      expect(res.body.profile.workHistory[0]).toMatchObject({ location: "Kolkata", summary: "Built dashboards.\nCut load time by 40%." });
+      expect(res.body.profile.education).toEqual([{ institution: "Example Institute", degree: "B.Tech", end: "2019", grade: "7.5/10" }]);
+      expect(res.body.profile.projects[0]).toMatchObject({ name: "Todo", description: "Shipped it." });
       const prompt = h.ai.calls.at(-1)!.prompt;
       expect(prompt).toContain("TypeScript");
       expect(prompt).not.toMatch(/secret\.com|98765/);
@@ -106,6 +118,9 @@ describe("profile and preferences", () => {
     expect((await client.get("/preferences").expect(200)).body.preferences.titles).toEqual([]);
     await client.put("/preferences", { ...prefsBody, minExperience: 9, maxExperience: 1 }).expect(400);
     await client.put("/preferences", { ...prefsBody, workModes: ["moon"] }).expect(400);
+    await client.put("/preferences", { ...prefsBody, locations: [] }).expect(400);
+    expect((await client.get("/locations/cities?q=kolk").expect(200)).body.cities[0].name).toBe("Kolkata");
+    await new Client(h).get("/locations/cities").expect(401);
     expect((await client.put("/preferences", prefsBody).expect(200)).body.preferences).toEqual(prefsBody);
   });
 });

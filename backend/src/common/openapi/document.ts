@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { healthPaths } from "../../modules/health/health.openapi";
+import { cityListSchema } from "../../modules/locations/locations.schema";
 import { requestOtpSchema, verifyOtpSchema } from "../../modules/auth/auth.schema";
 import { jobCountsSchema, jobFacetsSchema, jobListSchema, jobSchema, trackedListSchema } from "../../modules/jobs/jobs.schema";
 import { preferencesSchema } from "../../modules/preferences/preferences.schema";
@@ -21,7 +22,9 @@ const profile = toSchema(
       skills: z.array(z.string()),
       yearsExperience: z.number().nullable(),
       titles: z.array(z.string()),
-      workHistory: z.array(z.object({ company: z.string(), title: z.string(), start: z.string().optional(), end: z.string().optional(), summary: z.string().optional() })),
+      workHistory: z.array(z.object({ company: z.string(), title: z.string(), location: z.string().optional(), start: z.string().optional(), end: z.string().optional(), summary: z.string().optional() })),
+      education: z.array(z.object({ institution: z.string(), degree: z.string(), location: z.string().optional(), start: z.string().optional(), end: z.string().optional(), grade: z.string().optional() })),
+      projects: z.array(z.object({ name: z.string(), technologies: z.string().optional(), description: z.string().optional() })),
       summary: z.string().nullable(),
       source: z.enum(["ai", "manual"]),
       confirmedAt: z.string().nullable(),
@@ -99,6 +102,7 @@ const apiPaths = {
     delete: operation({ tag: "Profile", summary: "Delete all extracted data", responses: { 204: ok("Deleted") } }),
   },
   "/profile/confirm": { post: operation({ tag: "Profile", summary: "Confirm the profile so matching can start", responses: { 200: ok("Profile", profile), 404: fail("No profile") } }) },
+  "/locations/cities": { get: operation({ tag: "Locations", summary: "Search Indian cities (data: GeoNames, CC BY 4.0)", parameters: [query("q", string, "Start of a city name; empty returns the largest")], responses: { 200: ok("Up to 20 cities", toSchema(cityListSchema)), 400: fail("Invalid query") } }) },
   "/preferences": {
     get: operation({ tag: "Preferences", summary: "Get preferences", responses: { 200: ok("Preferences", preferences) } }),
     put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),

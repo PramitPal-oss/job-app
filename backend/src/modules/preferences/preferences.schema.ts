@@ -9,7 +9,7 @@ export const preferencesSchema = z
     skills: list(100, 60),
     minExperience: years,
     maxExperience: years,
-    locations: list(10),
+    locations: list(10).refine((l) => l.length > 0, "choose at least one city"),
     workModes: z.array(z.enum(["remote", "hybrid", "onsite"])).max(3),
     excludeWords: list(30, 40),
   })

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { LinkSpinner } from "@/components/shared/link-spinner"
 import { cn } from "@/lib/utils"
 import { isActive, navItems } from "./nav-items"
 
@@ -32,7 +33,9 @@ export function MobileTabBar() {
                 active && "bg-brand-soft text-brand-ink"
               )}
             >
-              <Icon className="size-[18px]" aria-hidden />
+              <LinkSpinner>
+                <Icon className="size-[18px]" aria-hidden />
+              </LinkSpinner>
             </span>
             {shortLabel}
           </Link>

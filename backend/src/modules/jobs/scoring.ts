@@ -14,8 +14,40 @@ const VOCABULARY = [
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Different spellings of one skill. "React.js" in a CV must match "React" in a job. */
+const ALIASES = [
+  ["react", "react.js", "reactjs"],
+  ["next.js", "nextjs"],
+  ["node.js", "nodejs", "node"],
+  ["express", "express.js", "expressjs"],
+  ["vue", "vue.js", "vuejs"],
+  ["angular", "angularjs", "angular.js"],
+  ["javascript", "javascript (es6+)", "es6"],
+  ["html", "html5"],
+  ["css", "css3"],
+  ["postgresql", "postgres"],
+  ["mongodb", "mongo"],
+  ["rest apis", "rest api", "restful apis", "restful api"],
+  ["tailwind css", "tailwind", "tailwindcss"],
+  ["material-ui", "material ui", "mui"],
+  ["shadcn/ui", "shadcn", "shadcn ui"],
+  ["ci/cd", "ci cd"],
+];
+
+const CITY_ALIASES = [
+  ["bengaluru", "bangalore"],
+  ["kolkata", "calcutta"],
+  ["mumbai", "bombay"],
+  ["chennai", "madras"],
+  ["gurugram", "gurgaon"],
+];
+const cityNames = (city: string) => CITY_ALIASES.find((group) => group.includes(city.toLowerCase())) ?? [city.toLowerCase()];
+
+const spellings = (term: string) => ALIASES.find((group) => group.includes(term.toLowerCase())) ?? [term];
+const canonical = (term: string) => spellings(term)[0]!.toLowerCase();
+
 /** Whole-term match that also works for "C++", "C#" and ".NET". */
-export function mentions(haystack: string, term: string) {
+function mentionsExactly(haystack: string, term: string) {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escape(term)}(?![\\p{L}\\p{N}+#])`, "iu").test(haystack);
 }
 
@@ -25,6 +57,8 @@ export function requiredExperience(text: string): { min: number; max: number | n
   const atLeast = /(\d{1,2})\s*\+?\s*(?:years|yrs)(?:\s+of)?(?:\s+\w+){0,2}\s+experience/i.exec(text);
   return atLeast ? { min: Number(atLeast[1]), max: null } : null;
 }
+
+export const mentions = (haystack: string, term: string) => spellings(term).some((s) => mentionsExactly(haystack, s));
 
 export type Candidate = {
   skills: string[];
@@ -62,8 +96,8 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
   );
 
   const matchedSkills = candidate.skills.filter((skill) => mentions(text, skill));
-  const own = new Set(candidate.skills.map((s) => s.toLowerCase()));
-  const missingSkills = VOCABULARY.filter((skill) => !own.has(skill.toLowerCase()) && mentions(text, skill));
+  const own = new Set(candidate.skills.map(canonical));
+  const missingSkills = VOCABULARY.filter((skill) => !own.has(canonical(skill)) && mentions(text, skill));
   const asked = matchedSkills.length + missingSkills.length;
   const skillFit = asked ? matchedSkills.length / asked : 0.5;
 
@@ -84,7 +118,7 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
       ? 0.5
       : candidate.locations.some((l) => {
             const wanted = l.toLowerCase();
-            return wanted.startsWith("remote") ? job.workMode === "remote" : place.includes(wanted);
+            return wanted.startsWith("remote") ? job.workMode === "remote" : cityNames(wanted).some((name) => place.includes(name));
           })
         ? 1
         : 0;

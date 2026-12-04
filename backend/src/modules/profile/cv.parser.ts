@@ -34,6 +34,8 @@ export function scrubIdentifiers(text: string) {
   return text
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[email]")
     .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]")
+    .replace(/\b(?:linkedin\.com|github\.com|gitlab\.com|behance\.net|twitter\.com|x\.com|medium\.com)\/\S+/gi, "[link]")
+    .replace(/\b[\w-]+\.(?:vercel|netlify|github|web|firebaseapp|herokuapp)\.(?:app|io|com)\b\S*/gi, "[link]")
     .replace(/(?<!\w)\+?\d[\d ()-]{8,}\d(?!\w)/g, (match) => (match.replace(/\D/g, "").length >= 10 ? "[phone]" : match));
 }
 
