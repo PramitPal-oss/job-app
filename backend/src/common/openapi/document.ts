@@ -1,0 +1,134 @@
+import { z } from "zod";
+import { healthPaths } from "../../modules/health/health.openapi";
+import { requestOtpSchema, verifyOtpSchema } from "../../modules/auth/auth.schema";
+import { jobListSchema, jobSchema, trackedListSchema } from "../../modules/jobs/jobs.schema";
+import { preferencesSchema } from "../../modules/preferences/preferences.schema";
+import { profileInputSchema } from "../../modules/profile/profile.schema";
+import { errorResponseSchema } from "../errors/error.schema";
+import { toSchema } from "./to-schema";
+
+const json = (schema: object) => ({ "application/json": { schema } });
+const body = (schema: z.ZodType) => ({ required: true, content: json(toSchema(schema)) });
+const ok = (description: string, schema?: object) => ({ description, ...(schema && { content: json(schema) }) });
+const fail = (description: string) => ok(description, { $ref: "#/components/schemas/Error" });
+
+const user = toSchema(
+  z.object({ user: z.object({ id: z.uuid(), email: z.string(), createdAt: z.string(), profileConfirmed: z.boolean() }) }),
+);
+const profile = toSchema(
+  z.object({
+    profile: z.object({
+      skills: z.array(z.string()),
+      yearsExperience: z.number().nullable(),
+      titles: z.array(z.string()),
+      workHistory: z.array(z.object({ company: z.string(), title: z.string(), start: z.string().optional(), end: z.string().optional(), summary: z.string().optional() })),
+      summary: z.string().nullable(),
+      source: z.enum(["ai", "manual"]),
+      confirmedAt: z.string().nullable(),
+      profileVersion: z.number(),
+      cvUploadedAt: z.string().nullable(),
+    }),
+    notice: z.string().optional(),
+  }),
+);
+const preferences = { type: "object", properties: { preferences: toSchema(preferencesSchema) } };
+
+type Operation = {
+  tag: string;
+  summary: string;
+  public?: boolean;
+  request?: object;
+  parameters?: object[];
+  responses: Record<number, object>;
+};
+
+function operation({ tag, summary, public: open, request, parameters, responses }: Operation) {
+  return {
+    tags: [tag],
+    summary,
+    security: open ? [] : [{ cookieAuth: [] }],
+    ...(parameters && { parameters }),
+    ...(request && { requestBody: request }),
+    responses: {
+      ...(!open && { 401: fail("Not signed in") }),
+      ...responses,
+      429: fail("Rate limited; see error.retryAfter"),
+    },
+  };
+}
+
+const id = [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }];
+const query = (name: string, schema: object, description?: string) => ({ name, in: "query", required: false, schema, description });
+const string = { type: "string" };
+
+const listParameters = [
+  query("search", string, "Matches title or company"),
+  query("location", string, "Comma-separated"),
+  query("workMode", string, "Comma-separated: remote, hybrid, onsite"),
+  query("source", string, "Comma-separated platform names"),
+  query("postedWithin", { type: "string", enum: ["24h", "3d", "7d", "30d"] }),
+  query("sort", { type: "string", enum: ["best", "newest"], default: "best" }),
+  query("cursor", string),
+  query("limit", { type: "integer", minimum: 1, maximum: 50, default: 20 }),
+];
+
+const cvUpload = {
+  required: true,
+  content: { "multipart/form-data": { schema: { type: "object", required: ["file"], properties: { file: { type: "string", format: "binary", description: "PDF or DOCX" } } } } },
+};
+
+const apiPaths = {
+  "/auth/request-otp": {
+    post: operation({ tag: "Auth", summary: "Email a 6-digit code", public: true, request: body(requestOtpSchema), responses: { 200: ok("Same response for any email"), 400: fail("Invalid email"), 503: fail("Email could not be sent") } }),
+  },
+  "/auth/verify-otp": {
+    post: operation({ tag: "Auth", summary: "Check the code and sign in (sets cookies)", public: true, request: body(verifyOtpSchema), responses: { 200: ok("Signed in", user), 400: fail("OTP_INVALID or OTP_EXPIRED") } }),
+  },
+  "/auth/refresh": {
+    post: operation({ tag: "Auth", summary: "Rotate the refresh token", public: true, responses: { 204: ok("New cookies set"), 401: fail("Sign in again") } }),
+  },
+  "/auth/logout": { post: operation({ tag: "Auth", summary: "Revoke this session", public: true, responses: { 204: ok("Signed out") } }) },
+  "/me": { get: operation({ tag: "Users", summary: "Current user", responses: { 200: ok("User", user) } }) },
+  "/profile/cv": {
+    post: operation({ tag: "Profile", summary: "Upload a CV and get a draft profile. Remove identifying details first: free-tier AI may train on the text.", request: cvUpload, responses: { 201: ok("Draft profile", profile), 413: fail("Too large"), 415: fail("Not a PDF or DOCX"), 422: fail("CV_UNREADABLE"), 503: fail("AI_UNAVAILABLE") } }),
+    delete: operation({ tag: "Profile", summary: "Delete the CV record (the file is never stored)", responses: { 200: ok("Profile", profile), 404: fail("No profile") } }),
+  },
+  "/profile": {
+    get: operation({ tag: "Profile", summary: "Get profile", responses: { 200: ok("Profile", profile), 404: fail("No profile") } }),
+    put: operation({ tag: "Profile", summary: "Create or edit the profile", request: body(profileInputSchema), responses: { 200: ok("Profile", profile), 400: fail("Invalid input") } }),
+    delete: operation({ tag: "Profile", summary: "Delete all extracted data", responses: { 204: ok("Deleted") } }),
+  },
+  "/profile/confirm": { post: operation({ tag: "Profile", summary: "Confirm the profile so matching can start", responses: { 200: ok("Profile", profile), 404: fail("No profile") } }) },
+  "/preferences": {
+    get: operation({ tag: "Preferences", summary: "Get preferences", responses: { 200: ok("Preferences", preferences) } }),
+    put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),
+  },
+  "/jobs": { get: operation({ tag: "Jobs", summary: "Matched jobs", parameters: listParameters, responses: { 200: ok("Page of jobs", toSchema(jobListSchema)), 400: fail("Invalid query"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
+  "/jobs/refresh": { post: operation({ tag: "Jobs", summary: "Queue a new search", responses: { 202: ok("Queued"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
+  "/jobs/applied": { get: operation({ tag: "Tracking", summary: "Applied jobs", responses: { 200: ok("Jobs", toSchema(trackedListSchema)) } }) },
+  "/jobs/dismissed": { get: operation({ tag: "Tracking", summary: "Dismissed jobs", responses: { 200: ok("Jobs", toSchema(trackedListSchema)) } }) },
+  "/jobs/{id}": { get: operation({ tag: "Jobs", summary: "One job", parameters: id, responses: { 200: ok("Job", { type: "object", properties: { job: toSchema(jobSchema) } }), 404: fail("Not found") } }) },
+  "/jobs/{id}/applied": { post: operation({ tag: "Tracking", summary: "Mark as applied", parameters: id, responses: { 204: ok("Saved"), 404: fail("Not found") } }) },
+  "/jobs/{id}/dismissed": { post: operation({ tag: "Tracking", summary: "Dismiss", parameters: id, responses: { 204: ok("Saved"), 404: fail("Not found") } }) },
+  "/jobs/{id}/status": { delete: operation({ tag: "Tracking", summary: "Undo applied or dismissed", parameters: id, responses: { 204: ok("Cleared") } }) },
+};
+
+/** A test checks that every route in the app appears here. */
+export function buildOpenApiDocument() {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Job Tracker API",
+      version: "1.0.0",
+      description:
+        "Errors are `{ error: { code, message } }`. Sign in with request-otp then verify-otp; the browser keeps the cookies. " +
+        "State-changing requests need the header `X-CSRF-Protection: 1` (added automatically on this page).",
+    },
+    servers: [{ url: "/api/v1" }],
+    paths: { ...healthPaths, ...apiPaths },
+    components: {
+      securitySchemes: { cookieAuth: { type: "apiKey", in: "cookie", name: "jt_access" } },
+      schemas: { Error: toSchema(errorResponseSchema) },
+    },
+  };
+}

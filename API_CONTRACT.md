@@ -1,0 +1,42 @@
+# Job Tracker API contract
+
+Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`, JSON at `/api/openapi.json`.
+
+## Rules for the client
+- Send `credentials: "include"` on every request. Auth is by cookies only.
+- Send `X-CSRF-Protection: 1` on POST, PUT and DELETE.
+- On 401, call `POST /auth/refresh` once (one in flight at a time), retry, else go to login.
+- Errors: `{ error: { code, message, retryAfter? } }`. `retryAfter` is in seconds.
+
+## Endpoints
+| Method and path | Request | Response |
+|---|---|---|
+| POST /auth/request-otp | `{email}` | `{expiresIn, resendIn}` |
+| POST /auth/verify-otp | `{email, code}` | `{user}` + cookies |
+| POST /auth/refresh, /auth/logout | | 204 |
+| GET /me | | `{user: {id, email, createdAt, profileConfirmed}}` |
+| POST /profile/cv | multipart, field `file` | 201 `{profile, notice}` |
+| GET, PUT /profile | PUT: `{skills, yearsExperience, titles, workHistory, summary}` | `{profile}` |
+| POST /profile/confirm, DELETE /profile/cv | | `{profile}` |
+| DELETE /profile | | 204 |
+| GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
+| GET /jobs | `search, location, workMode, source, postedWithin (24h,3d,7d,30d), sort (best,newest), cursor, limit` | `{items, nextCursor, meta}` |
+| GET /jobs/:id | | `{job}` |
+| POST /jobs/refresh | | 202 `{status}` |
+| POST /jobs/:id/applied, /jobs/:id/dismissed | | 204 |
+| DELETE /jobs/:id/status | | 204 |
+| GET /jobs/applied, /jobs/dismissed | | `{items}` (each with `markedAt`) |
+
+`profile` = `{skills, yearsExperience, titles, workHistory[{company,title,start?,end?,summary?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
+
+`Job` = `{id, title, company, location, workMode, postedAt, description, score: {value, kind, reason} | null, matchedSkills, missingSkills, possibleDuplicateOf?, sources: [{platform, url}]}`
+
+`meta` = `{lastUpdatedAt, usage: {used, limit}, aiUsage: {used, limit}, aiLimitReached, lastFetchFailed}`
+
+A refresh runs in the background: after 202, poll `GET /jobs` until `lastUpdatedAt` changes or `lastFetchFailed` is true.
+
+## Error codes
+`VALIDATION_ERROR, INVALID_JSON, CSRF_REJECTED, UNAUTHENTICATED, NOT_FOUND, RATE_LIMITED, RESEND_TOO_SOON,
+OTP_INVALID, OTP_EXPIRED, TOO_MANY_ATTEMPTS, EMAIL_FAILED, PROFILE_NOT_FOUND, PROFILE_NOT_CONFIRMED,
+INVALID_UPLOAD, FILE_TOO_LARGE, UNSUPPORTED_FILE, CV_UNREADABLE, AI_UNAVAILABLE, AI_LIMIT_REACHED,
+SEARCH_LIMIT_REACHED, REFRESH_COOLDOWN, INVALID_CURSOR, JOB_NOT_FOUND, PAYLOAD_TOO_LARGE, INTERNAL_ERROR`
