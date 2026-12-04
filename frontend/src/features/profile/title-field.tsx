@@ -27,7 +27,11 @@ function TitleInput({ id, value, onChange, invalid, max }: Props) {
 
   function add(raw: string) {
     const title = raw.trim()
-    if (title && !taken.has(title.toLowerCase()) && !full) onChange([...value, title])
+    if (title && !taken.has(title.toLowerCase()) && !full) {
+      onChange([...value, title])
+      // At the limit the input is removed, so it never fires blur: close the list here.
+      if (value.length + 1 >= max) setOpen(false)
+    }
     setDraft("")
     setActive(-1)
   }

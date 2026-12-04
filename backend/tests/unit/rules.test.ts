@@ -3,6 +3,7 @@ import { z } from "zod";
 import { searchCities } from "../../src/modules/locations/locations.service";
 import { baseTitle, suggestTitles } from "../../src/modules/suggestions/titles";
 import { fromTooManyRequests } from "../../src/modules/ai/ai.errors";
+import { marketSkills } from "../../src/modules/suggestions/market-skills";
 import { shapeOnly } from "../../src/modules/ai/ai.service";
 import { aiProfileSchema } from "../../src/modules/profile/profile.schema";
 import { compareKeys, normalizedKey } from "../../src/modules/jobs/dedupe";
@@ -120,6 +121,13 @@ describe("JSearch", () => {
     expect(new Set([...first, ...second].map((q) => `${q.title}|${q.location}`)).size).toBe(12);
     expect(takeFrom(all, 10, 4)).toEqual([all[10], all[11], all[0], all[1]]);
     expect(takeFrom(buildQueries(["a"], []), 5, 6)).toEqual([{ title: "a", location: null }]);
+  });
+});
+
+describe("market skills", () => {
+  it("counts once per job, merges spellings and skips what you have", () => {
+    const jobs = [["AWS", "aws", "React", "4+ years of backend experience"], ["AWS", "Kafka", "Postgres"], ["Kafka"], ["Rust"]];
+    expect(marketSkills(jobs, ["React.js", "PostgreSQL"])).toEqual([{ skill: "AWS", count: 2 }, { skill: "Kafka", count: 2 }]);
   });
 });
 

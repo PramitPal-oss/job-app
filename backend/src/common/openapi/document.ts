@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { healthPaths } from "../../modules/health/health.openapi";
 import { cityListSchema } from "../../modules/locations/locations.schema";
-import { titleListSchema } from "../../modules/suggestions/suggestions.schema";
+import { aiTitleListSchema, marketSkillsSchema, titleListSchema } from "../../modules/suggestions/suggestions.schema";
 import { requestOtpSchema, verifyOtpSchema } from "../../modules/auth/auth.schema";
 import { jobCountsSchema, jobFacetsSchema, jobListSchema, jobSchema, trackedListSchema } from "../../modules/jobs/jobs.schema";
 import { preferencesSchema } from "../../modules/preferences/preferences.schema";
@@ -105,6 +105,8 @@ const apiPaths = {
   "/profile/confirm": { post: operation({ tag: "Profile", summary: "Confirm the profile so matching can start", responses: { 200: ok("Profile", profile), 404: fail("No profile") } }) },
   "/locations/cities": { get: operation({ tag: "Locations", summary: "Search Indian cities (data: GeoNames, CC BY 4.0)", parameters: [query("q", string, "Start of a city name; empty returns the largest")], responses: { 200: ok("Up to 20 cities", toSchema(cityListSchema)), 400: fail("Invalid query") } }) },
   "/suggestions/titles": { get: operation({ tag: "Suggestions", summary: "Job title suggestions with how often each appears in your jobs", parameters: [query("q", string)], responses: { 200: ok("Up to 8 titles", toSchema(titleListSchema)), 400: fail("Invalid query") } }) },
+  "/suggestions/titles/ai": { post: operation({ tag: "Suggestions", summary: "AI title ideas from your profile (one AI request per profile change)", responses: { 200: ok("Titles", toSchema(aiTitleListSchema)), 404: fail("No profile"), 503: fail("AI_UNAVAILABLE") } }) },
+  "/suggestions/skills": { get: operation({ tag: "Suggestions", summary: "Skills your AI-scored jobs ask for that you don't list (no AI request)", responses: { 200: ok("Skills", toSchema(marketSkillsSchema)) } }) },
   "/preferences": {
     get: operation({ tag: "Preferences", summary: "Get preferences", responses: { 200: ok("Preferences", preferences) } }),
     put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),

@@ -80,7 +80,7 @@ export function createApp(infra: Infrastructure, services: Services = createServ
     authRoutes(authController(services.otp, services.tokens, services.users)),
     usersRoutes(auth, services.users),
     locationsRoutes(auth),
-    suggestionsRoutes(auth, db),
+    suggestionsRoutes(auth, services.suggestions, redis),
     profileRoutes(auth, profileController(services.profiles), redis, env.CV_MAX_BYTES),
     preferencesRoutes(auth, preferencesController(services.preferences, env.JSEARCH_MAX_QUERIES)),
     trackingRoutes(auth, trackingController(services.tracking)),

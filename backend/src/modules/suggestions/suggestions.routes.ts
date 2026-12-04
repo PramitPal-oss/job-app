@@ -1,17 +1,20 @@
 import { Router, type RequestHandler } from "express";
-import type { DataSource } from "typeorm";
+import type { Redis } from "ioredis";
+import { hitLimit } from "../../common/security/rate-limit";
 import { userId } from "../auth/auth.middleware";
 import { titleQuerySchema } from "./suggestions.schema";
-import { suggestTitles } from "./titles";
+import type { SuggestionsService } from "./suggestions.service";
 
-export function suggestionsRoutes(auth: RequestHandler, db: DataSource) {
-  return Router().get("/suggestions/titles", auth, async (req, res) => {
-    const { q } = titleQuerySchema.parse(req.query);
-    // Only titles from this user's own results; costs no search or AI quota.
-    const rows: { title: string }[] = await db.query(
-      `SELECT j.title FROM jobs j WHERE EXISTS (SELECT 1 FROM job_scores s WHERE s.job_id = j.id AND s.user_id = $1) LIMIT 2000`,
-      [userId(req)],
-    );
-    res.json({ titles: suggestTitles(q, rows.map((r) => r.title)) });
-  });
+export function suggestionsRoutes(auth: RequestHandler, suggestions: SuggestionsService, redis: Redis) {
+  return Router()
+    .get("/suggestions/titles", auth, async (req, res) => {
+      res.json({ titles: await suggestions.titles(userId(req), titleQuerySchema.parse(req.query).q) });
+    })
+    .post("/suggestions/titles/ai", auth, async (req, res) => {
+      await hitLimit(redis, `ai-titles:${userId(req)}`, 10, 3600);
+      res.json(await suggestions.aiTitles(userId(req)));
+    })
+    .get("/suggestions/skills", auth, async (req, res) => {
+      res.json(await suggestions.skills(userId(req)));
+    });
 }

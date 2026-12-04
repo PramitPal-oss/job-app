@@ -1,6 +1,6 @@
 import { api, uploadFile } from "./client"
 import type {
-  City, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
+  City, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
 } from "./types"
 
 export function filterParams(filters: Partial<JobFilters>) {
@@ -43,6 +43,9 @@ export const searchCities = (q: string) => api<{ cities: City[] }>(`/locations/c
 
 export const suggestTitles = (q: string) => api<{ titles: TitleSuggestion[] }>(`/suggestions/titles?q=${encodeURIComponent(q)}`).then((r) => r.titles)
 export const getSearchLimits = () => api<{ queriesPerRefresh: number }>("/preferences").then((r) => r.queriesPerRefresh)
+
+export const suggestTitlesWithAi = () => api<{ titles: string[]; cached: boolean }>("/suggestions/titles/ai", { method: "POST" })
+export const getMarketSkills = () => api<MarketSkills>("/suggestions/skills")
 
 export const getPreferences = () => api<{ preferences: Preferences }>("/preferences").then((r) => r.preferences)
 export const savePreferences = (input: Preferences) =>

@@ -67,7 +67,19 @@ async function onboard(page: Page) {
   await expect(titles).toHaveCount(0)
   await expect(page.getByText("3 of 3 titles. Remove one to add another.")).toBeVisible()
   await page.getByRole("button", { name: "Remove React Developer" }).click()
+  // Removing a title must not leave the list hanging open.
+  await expect(page.getByRole("listbox", { name: "Suggested job titles" })).toBeHidden()
   await page.getByRole("button", { name: "Remove Frontend Developer" }).click()
+
+  // AI title ideas on request, and skills that jobs ask for.
+  await page.getByRole("button", { name: "Suggest titles from my CV" }).click()
+  await page.getByRole("button", { name: "Add title AI Engineer" }).click()
+  await expect(page.getByRole("button", { name: "Remove AI Engineer" })).toBeVisible()
+  await expect(page.getByText(/in your 12 AI-scored jobs/)).toBeVisible()
+  await page.getByRole("button", { name: "Add skill AWS, asked in 5 jobs" }).click()
+  await expect(page.getByRole("button", { name: "Remove AWS" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Add skill AWS/ })).toHaveCount(0)
+  await page.getByRole("button", { name: "Remove AI Engineer" }).click()
 
   // A city is required, picked from the list; the country is fixed.
   await expect(page.getByRole("combobox", { name: "Country" })).toBeDisabled()
@@ -78,6 +90,7 @@ async function onboard(page: Page) {
   await page.getByRole("option", { name: /Kolkata/ }).click()
   await page.keyboard.press("Escape")
   await expect(page.getByRole("button", { name: "Remove Kolkata" })).toBeVisible()
+  await expect(page.getByRole("dialog")).toHaveCount(0) // the city menu has finished closing
   await expect(page.getByText("1 search per refresh")).toBeVisible()
   await accessible(page, "preferences")
   await shot(page, "preferences")

@@ -22,6 +22,8 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
 | GET /locations/cities?q= | | `{country: "IN", cities: [{name, state}]}` (max 20) |
 | GET /suggestions/titles?q= | | `{titles: [{title, count}]}` (max 8; count = in your jobs) |
+| POST /suggestions/titles/ai | | `{titles: string[], cached}` (one AI request per profile change) |
+| GET /suggestions/skills | | `{basedOn, skills: [{skill, count}]}` from AI-scored jobs |
 | GET /jobs | `search, location, workMode, source, postedWithin (24h,3d,7d,30d), sort (best,newest), cursor, limit` | `{items, nextCursor, meta}` |
 | GET /jobs/counts | | `{jobs, applied, dismissed}` (navigation badges) |
 | GET /jobs/facets | same filters as GET /jobs | `{total, locations, workModes, sources}`, each `[{value, count}]` |

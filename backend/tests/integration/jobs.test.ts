@@ -100,6 +100,29 @@ describe("quota", () => {
     await client.put("/preferences", { ...prefsBody, titles: ["a", "b", "c", "d"] }).expect(400);
   });
 
+  it("asks AI for titles once per profile change, and counts skills for free", async () => {
+    const { client, user } = await onboarded(h);
+    h.provider.result = () => ({ jobs: sample(), cursor: null });
+    h.ai.respond = () => ({ score: 80, reason: "ok", matchedSkills: [], missingSkills: ["AWS"] });
+    await h.services.refresh.run(user.id);
+
+    h.ai.calls = [];
+    const skills = (await client.get("/suggestions/skills").expect(200)).body;
+    expect(skills).toEqual({ basedOn: 2, skills: [{ skill: "AWS", count: 2 }] });
+    expect(h.ai.calls).toHaveLength(0);
+
+    h.ai.respond = () => ({ titles: ["Backend Developer", "backend developer", "AI Engineer"] });
+    const first = (await client.post("/suggestions/titles/ai").expect(200)).body;
+    expect(first).toEqual({ titles: ["Backend Developer", "AI Engineer"], cached: false });
+    expect((await client.post("/suggestions/titles/ai").expect(200)).body.cached).toBe(true);
+    expect(h.ai.calls).toHaveLength(1);
+
+    await client.put("/profile", { ...profileBody, yearsExperience: 6 }).expect(200);
+    expect((await client.post("/suggestions/titles/ai").expect(200)).body.cached).toBe(false);
+    await client.delete("/profile").expect(204);
+    await client.post("/suggestions/titles/ai").expect(404);
+  });
+
   it("flags a failed fetch and stops spending quota", async () => {
     const { client, user } = await onboarded(h);
     h.provider.result = () => {

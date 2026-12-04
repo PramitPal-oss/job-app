@@ -44,7 +44,7 @@ const CITY_ALIASES = [
 const cityNames = (city: string) => CITY_ALIASES.find((group) => group.includes(city.toLowerCase())) ?? [city.toLowerCase()];
 
 const spellings = (term: string) => ALIASES.find((group) => group.includes(term.toLowerCase())) ?? [term];
-const canonical = (term: string) => spellings(term)[0]!.toLowerCase();
+export const canonicalSkill = (term: string) => spellings(term)[0]!.toLowerCase();
 
 /** Whole-term match that also works for "C++", "C#" and ".NET". */
 function mentionsExactly(haystack: string, term: string) {
@@ -96,8 +96,8 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
   );
 
   const matchedSkills = candidate.skills.filter((skill) => mentions(text, skill));
-  const own = new Set(candidate.skills.map(canonical));
-  const missingSkills = VOCABULARY.filter((skill) => !own.has(canonical(skill)) && mentions(text, skill));
+  const own = new Set(candidate.skills.map(canonicalSkill));
+  const missingSkills = VOCABULARY.filter((skill) => !own.has(canonicalSkill(skill)) && mentions(text, skill));
   const asked = matchedSkills.length + missingSkills.length;
   const skillFit = asked ? matchedSkills.length / asked : 0.5;
 

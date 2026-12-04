@@ -17,6 +17,7 @@ import { ScoringService } from "./modules/jobs/scoring.service";
 import { PreferencesService } from "./modules/preferences/preferences.service";
 import { ProfileService } from "./modules/profile/profile.service";
 import { QuotaService } from "./modules/search/quota.service";
+import { SuggestionsService } from "./modules/suggestions/suggestions.service";
 import { TrackingService } from "./modules/tracking/tracking.service";
 import { UsersService } from "./modules/users/users.service";
 
@@ -54,6 +55,7 @@ export function createServices({ env, logger, db, redis, mailer, aiClient, jobPr
     profiles: new ProfileService(db, ai, scoring),
     preferences: new PreferencesService(db, scoring),
     jobs,
+    suggestions: new SuggestionsService(db, redis, ai),
     refresh: new RefreshService(db, redis, fetcher, scoring, queue, env.REFRESH_COOLDOWN_SECONDS),
     tracking: new TrackingService(db, jobs),
   };

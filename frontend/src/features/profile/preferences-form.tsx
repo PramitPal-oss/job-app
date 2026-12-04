@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { workModeLabel } from "@/lib/format"
 import type { WorkMode } from "@/lib/api/types"
 import { ChipField } from "./chip-field"
+import { AiTitles, SkillHints } from "./smart-suggestions"
 import { LocationFields } from "./location-fields"
 import { SearchPlan } from "./search-plan"
 import { TitleField } from "./title-field"
@@ -32,8 +33,14 @@ export function PreferencesForm({ defaultValues, onSubmit, footer }: Props) {
       <Card>
         <CardContent>
           <FieldGroup>
-            <TitleField control={form.control} name="titles" id="search-titles" label="Job titles to search for" max={MAX_TITLES} help={`Up to ${MAX_TITLES}. Short, common titles find more jobs.`} />
-            <ChipField control={form.control} name="skills" label="Skills to match" placeholder="Add a skill" help="Pre-filled from your profile. Remove any you don't want to be matched on." />
+            <div className="grid gap-2">
+              <TitleField control={form.control} name="titles" id="search-titles" label="Job titles to search for" max={MAX_TITLES} help={`Up to ${MAX_TITLES}. Short, common titles find more jobs.`} />
+              <AiTitles form={form} />
+            </div>
+            <div className="grid gap-2">
+              <ChipField control={form.control} name="skills" label="Skills to match" placeholder="Add a skill" help="Pre-filled from your profile. Remove any you don't want to be matched on." />
+              <SkillHints form={form} />
+            </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <FieldSet>
                 <FieldLegend variant="label">Experience (years)</FieldLegend>

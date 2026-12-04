@@ -148,6 +148,9 @@ export const handlers = [
     return HttpResponse.json({ titles: all.filter(([t]) => t.toLowerCase().includes(q)).map(([title, count]) => ({ title, count })) })
   }),
 
+  http.post(url("/suggestions/titles/ai"), () => HttpResponse.json({ titles: ["Backend Developer", "AI Engineer"], cached: false })),
+  http.get(url("/suggestions/skills"), () => HttpResponse.json({ basedOn: 12, skills: [{ skill: "AWS", count: 5 }, { skill: "Kafka", count: 2 }] })),
+
   http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences, queriesPerRefresh: 6 })),
   http.put(url("/preferences"), async ({ request }) => {
     state.preferences = (await request.json()) as Preferences
