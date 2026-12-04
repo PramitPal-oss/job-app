@@ -38,7 +38,7 @@ export type Infrastructure = {
 
 export function createServices({ env, logger, db, redis, mailer, aiClient, jobProviders, queue }: Infrastructure) {
   const quota = new QuotaService(db);
-  const ai = new AiService(aiClient, quota, redis, { generate: env.GEMINI_DAILY_LIMIT, embed: env.GEMINI_EMBEDDING_DAILY_LIMIT });
+  const ai = new AiService(aiClient, quota, redis, { generate: env.GEMINI_DAILY_LIMIT, embed: env.GEMINI_EMBEDDING_DAILY_LIMIT }, logger);
   const scoring = new ScoringService(db, ai, {
     topN: env.AI_SCORE_TOP_N,
     embeddings: env.EMBEDDINGS_ENABLED,

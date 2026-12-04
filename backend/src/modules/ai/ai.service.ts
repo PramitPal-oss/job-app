@@ -1,8 +1,10 @@
 import type { Redis } from "ioredis";
 import { z } from "zod";
+import type { Logger } from "../../common/logger/logger";
 import { dayPeriod, type QuotaService } from "../search/quota.service";
 import type { AiClient } from "./ai.client";
 import { AiLimitError, AiUnavailableError } from "./ai.errors";
+import { issueSummary, repair } from "./repair";
 
 const LIMIT_KEYWORDS = new Set(["$schema", "maxItems", "minItems", "maxLength", "minLength", "maximum", "minimum"]);
 
@@ -25,6 +27,7 @@ export class AiService {
     private readonly quota: QuotaService,
     private readonly redis: Redis,
     readonly limits: AiLimits,
+    private readonly logger?: Logger,
   ) {}
 
   private flag() {
@@ -50,10 +53,14 @@ export class AiService {
     } catch (err) {
       // Google's own limit can be lower than ours: remember it for the rest of the day.
       if (err instanceof AiLimitError) await this.redis.set(this.flag(), "1", "EX", 86_400);
+      this.logger?.warn({ reason: err instanceof AiUnavailableError ? err.reason : (err as Error).name }, "AI request failed");
       throw err;
     }
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) throw new AiUnavailableError();
+    const parsed = repair(schema, raw);
+    if (!parsed.success) {
+      this.logger?.warn({ fields: issueSummary(parsed.error.issues) }, "AI reply did not match the expected shape");
+      throw new AiUnavailableError();
+    }
     return parsed.data;
   }
 

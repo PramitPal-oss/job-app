@@ -1,7 +1,8 @@
 import { AppError } from "../../common/errors/app-error";
 
 export class AiUnavailableError extends AppError {
-  constructor() {
+  /** For our logs only: a status or error name, never request or reply text. */
+  constructor(readonly reason = "unavailable") {
     super(503, "AI_UNAVAILABLE", "AI is not available right now. You can fill in your details manually.");
   }
 }

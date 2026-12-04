@@ -15,13 +15,13 @@ export function createGeminiClient(env: Env): AiClient {
   const genai = env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }) : null;
 
   async function call<T>(fn: (client: GoogleGenAI) => Promise<T>): Promise<T> {
-    if (!genai) throw new AiUnavailableError();
+    if (!genai) throw new AiUnavailableError("no API key");
     try {
       return await fn(genai);
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) throw fromTooManyRequests(err.message);
-      // The SDK error can echo the request, so it is not attached or logged.
-      throw new AiUnavailableError();
+      // The SDK error can echo the request, so only its status or name is kept.
+      throw new AiUnavailableError(err instanceof ApiError ? `Google HTTP ${err.status}` : (err as Error).name);
     }
   }
 
@@ -43,7 +43,7 @@ export function createGeminiClient(env: Env): AiClient {
       try {
         return JSON.parse(text ?? "");
       } catch {
-        throw new AiUnavailableError();
+        throw new AiUnavailableError(text ? "reply was not valid JSON" : "empty reply");
       }
     },
 
