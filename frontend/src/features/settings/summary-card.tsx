@@ -1,9 +1,15 @@
 "use client"
 
-import { CheckIcon, PencilIcon, TriangleAlertIcon } from "lucide-react"
+import { useMutation } from "@tanstack/react-query"
+import { CheckIcon, PencilIcon, SparklesIcon, TriangleAlertIcon } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { useAiAllowance } from "@/features/ai/use-ai-allowance"
+import { errorMessage } from "@/features/auth/messages"
+import { ApiError } from "@/lib/api/client"
+import { writeSummaryWithAi } from "@/lib/api/endpoints"
 import { cn } from "@/lib/utils"
 import { summaryChecks } from "./profile-insights"
 
@@ -28,10 +34,57 @@ function Highlighted({ text, terms }: { text: string; terms: string[] }) {
   )
 }
 
+/** AI versions to choose from. Nothing changes until one is picked, and nothing is saved until "Save changes". */
+function AiOptions({ ai, onUse }: { ai: ReturnType<typeof useMutation<string[], Error, void>>; onUse: (text: string) => void }) {
+  const failure =
+    ai.error instanceof ApiError && ai.error.code === "AI_UNAVAILABLE" ? "AI couldn't write a summary right now. Try again, or write your own." : ai.error && errorMessage(ai.error)
+
+  return (
+    <div aria-live="polite" className="grid gap-2">
+      {ai.isPending && <p className="text-[13px] text-muted-foreground">AI is writing…</p>}
+      {failure && <p className="text-[13px] text-destructive-ink">{failure}</p>}
+      {ai.data && !ai.isPending && (
+        <div className="grid gap-2 rounded-lg border border-dashed border-border-strong p-3">
+          <div className="flex items-center gap-2">
+            <p className="mr-auto text-xs text-muted-foreground">Written from your saved profile. AI can make mistakes, so check the facts.</p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => ai.reset()}>
+              Close
+            </Button>
+          </div>
+          <ol aria-label="AI summary options" className="grid gap-2">
+            {ai.data.map((option, i) => (
+              <li key={option} className="grid gap-2 rounded-md border bg-card p-3">
+                <p className="text-sm leading-6">{option}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-muted-foreground">{option.split(/\s+/).length} words</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Use option ${i + 1}`}
+                    onClick={() => {
+                      onUse(option)
+                      ai.reset()
+                    }}
+                  >
+                    Use this
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function SummaryCard({ value, topSkills, onChange }: { value: string; topSkills: string[]; onChange: (v: string) => void }) {
   const [editing, setEditing] = React.useState(false)
   const [before, setBefore] = React.useState("")
   const input = React.useRef<HTMLTextAreaElement>(null)
+  const allowance = useAiAllowance("summary")
+  const ai = useMutation({ mutationFn: writeSummaryWithAi, onSettled: allowance.refresh })
   const edit = () => {
     setBefore(value)
     setEditing(true)
@@ -98,13 +151,24 @@ export function SummaryCard({ value, topSkills, onChange }: { value: string; top
                 </Button>
               </>
             ) : (
-              <Button type="button" variant="outline" size="sm" onClick={edit}>
-                <PencilIcon aria-hidden /> Edit summary
-              </Button>
+              <>
+                <Button type="button" variant="outline" size="sm" disabled={ai.isPending || allowance.blocked} aria-busy={ai.isPending} aria-describedby="summary-ai-allowance" onClick={() => ai.mutate()}>
+                  {ai.isPending ? <Spinner /> : <SparklesIcon aria-hidden />} Write with AI
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={edit}>
+                  <PencilIcon aria-hidden /> Edit summary
+                </Button>
+              </>
             )}
           </span>
         </div>
       </div>
+      {allowance.message && (
+        <p id="summary-ai-allowance" className="text-right text-xs text-muted-foreground">
+          Write with AI: {allowance.message}
+        </p>
+      )}
+      <AiOptions ai={ai} onUse={onChange} />
       <p className="text-xs text-muted-foreground">Your top skills are highlighted. Ctrl/⌘ + Enter finishes, Esc cancels.</p>
     </div>
   )

@@ -6,6 +6,7 @@ import { useWatch, type UseFormReturn } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { useAiAllowance } from "@/features/ai/use-ai-allowance"
 import { errorMessage } from "@/features/auth/messages"
 import { ApiError } from "@/lib/api/client"
 import { getMarketSkills, suggestTitlesWithAi } from "@/lib/api/endpoints"
@@ -20,7 +21,8 @@ const chip = "inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-
 /** Asks the AI only when the button is pressed. Nothing is added without a click. */
 export function AiTitles({ form }: { form: Form }) {
   const titles = useWatch({ control: form.control, name: "titles" })
-  const ai = useMutation({ mutationFn: suggestTitlesWithAi })
+  const allowance = useAiAllowance("titles")
+  const ai = useMutation({ mutationFn: suggestTitlesWithAi, onSettled: allowance.refresh })
   const ideas = ai.data?.titles.filter((t) => !includes(titles, t)) ?? []
   const full = titles.length >= MAX_TITLES
 
@@ -30,10 +32,15 @@ export function AiTitles({ form }: { form: Form }) {
   return (
     <div className="grid justify-items-start gap-2">
       {!ai.data && (
-        <Button type="button" variant="outline" size="sm" disabled={ai.isPending} aria-busy={ai.isPending} onClick={() => ai.mutate()}>
+        <Button type="button" variant="outline" size="sm" disabled={ai.isPending || allowance.blocked} aria-busy={ai.isPending} aria-describedby="titles-ai-allowance" onClick={() => ai.mutate()}>
           {ai.isPending ? <Spinner /> : <SparklesIcon aria-hidden />}
           Suggest titles from my CV
         </Button>
+      )}
+      {!ai.data && allowance.message && (
+        <p id="titles-ai-allowance" className="text-xs text-muted-foreground">
+          {allowance.message}
+        </p>
       )}
       <div aria-live="polite" className="grid gap-2">
         {failure && <p className="text-[13px] text-destructive-ink">{failure}</p>}

@@ -127,6 +127,21 @@ describe("profile and preferences", () => {
     await client.put("/preferences", { ...prefsBody, noticePeriod: "45" }).expect(400);
   });
 
+  it("offers AI summaries without saving them or accepting invented numbers", async () => {
+    const client = await signedIn();
+    // An earlier test hit the pretend daily AI limit.
+    await h.redis.del(`ai-limit:${new Date().toISOString().slice(0, 10)}`);
+    await client.post("/profile/summary/ai").expect(404);
+    await client.put("/profile", { ...profileBody, summary: "Mine.", workHistory: [{ company: "Secret Corp", title: "Engineer", summary: "Cut load time by 40%." }] }).expect(200);
+    h.ai.respond = () => ({ options: ["Engineer with 3 years who cut load time by 40%.", "Engineer who saved 99% of costs.", "  "] });
+    const res = await client.post("/profile/summary/ai").expect(200);
+    expect(res.body.options).toEqual(["Engineer with 3 years who cut load time by 40%."]);
+    expect(h.ai.calls.at(-1)!.prompt).not.toContain("Secret Corp");
+    expect((await client.get("/profile")).body.profile.summary).toBe("Mine.");
+    h.ai.respond = () => ({ options: ["I saved 99%."] });
+    await client.post("/profile/summary/ai").expect(503);
+  });
+
   it("validates and returns preferences", async () => {
     const client = await signedIn();
     expect((await client.get("/preferences").expect(200)).body.preferences.titles).toEqual([]);

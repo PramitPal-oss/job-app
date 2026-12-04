@@ -66,10 +66,8 @@ export function profileStrength(p: StrengthInput) {
 export function summaryChecks(summary: string, topSkills: string[]) {
   const words = summary.trim() ? summary.trim().split(/\s+/).length : 0
   const mentioned = topSkills.filter((s) => summary.toLowerCase().includes(s.toLowerCase())).length
-  const outcome = /\d+(\.\d+)?\s*(%|x\b|ms\b|k\b|\+|users|clients|customers|lakh|crore|hours|days|faster|fewer)/i.test(summary)
   return [
     { ok: words >= 30 && words <= 90, label: words >= 30 && words <= 90 ? `Good length · ${words} words` : `${words < 30 ? "Too short" : "Too long"} · ${words} words` },
     { ok: mentioned >= 2, label: mentioned >= 2 ? `Mentions ${mentioned} top skills` : "Mention 2+ top skills" },
-    { ok: outcome, label: outcome ? "Has a measurable outcome" : "Add one measurable outcome" },
   ]
 }

@@ -13,12 +13,14 @@ export function profileRoutes(
 ) {
   // Memory storage: the CV never touches the disk.
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: maxBytes, files: 1, fields: 5 } });
+  // Protects the file parser; the daily AI allowance is enforced in the service.
   const uploadLimit: RequestHandler = async (req, _res, next) => {
-    await hitLimit(redis, `cv:${userId(req)}`, 10, 3600);
+    await hitLimit(redis, `cv:${userId(req)}`, 30, 3600);
     next();
   };
 
   return Router()
+    .post("/profile/summary/ai", auth, controller.summaryOptions)
     .post("/profile/cv", auth, uploadLimit, upload.single("file"), controller.uploadCv)
     .delete("/profile/cv", auth, controller.deleteCv)
     .post("/profile/confirm", auth, controller.confirm)

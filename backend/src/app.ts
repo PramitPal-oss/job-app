@@ -9,6 +9,7 @@ import { buildOpenApiDocument } from './common/openapi/document';
 import { CSRF_HEADER, csrfProtection } from './common/security/csrf';
 import { ipRateLimit } from './common/security/rate-limit';
 import { createServices, type Infrastructure, type Services } from './container';
+import { aiRoutes } from "./modules/ai/ai.routes";
 import { authController } from './modules/auth/auth.controller';
 import { requireAuth } from './modules/auth/auth.middleware';
 import { authRoutes } from './modules/auth/auth.routes';
@@ -80,7 +81,8 @@ export function createApp(infra: Infrastructure, services: Services = createServ
     authRoutes(authController(services.otp, services.tokens, services.users)),
     usersRoutes(auth, services.users),
     locationsRoutes(auth),
-    suggestionsRoutes(auth, services.suggestions, redis),
+    suggestionsRoutes(auth, services.suggestions),
+    aiRoutes(auth, services.allowance),
     profileRoutes(auth, profileController(services.profiles), redis, env.CV_MAX_BYTES),
     preferencesRoutes(auth, preferencesController(services.preferences, env.JSEARCH_MAX_QUERIES)),
     trackingRoutes(auth, trackingController(services.tracking)),

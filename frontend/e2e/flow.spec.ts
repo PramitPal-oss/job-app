@@ -199,6 +199,16 @@ test("main flow: sign in, onboard, filter, apply, undo, log out", async ({ page,
   await expect(page.getByRole("button", { name: "Star React", exact: true })).toBeVisible()
   await expect(bar).toHaveCount(0)
 
+  // AI offers versions; picking one only fills the field.
+  await page.getByRole("button", { name: "Write with AI" }).click()
+  await expect(page.getByRole("list", { name: "AI summary options" }).getByRole("listitem")).toHaveCount(2)
+  await shot(page, "summary-ai")
+  await accessible(page, "summary-ai")
+  await page.getByRole("button", { name: "Use option 1" }).click()
+  await expect(page.getByText("who cut load time by 40%")).toBeVisible()
+  await expect(bar).toBeVisible()
+  await bar.getByRole("button", { name: "Discard" }).click()
+
   // Edit a role and the summary, then save once.
   const role = page.getByRole("group", { name: "Role 1" })
   await expect(role.getByLabel("Company")).toBeHidden()
@@ -267,6 +277,22 @@ test("phone, dark: tab bar, filter sheet, full-screen details, delete data", asy
   await expect(destroy).toHaveAttribute("data-variant", "destructive")
   await destroy.click()
   await expect(page).toHaveURL(/\/onboarding\/cv/)
+})
+
+test("AI buttons are disabled with a reset time once used up", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("textbox", { name: "6-digit code" }).fill("123456")
+  await onboard(page)
+  await page.evaluate(() => localStorage.setItem("jt-mock-scenario", "ai-spent"))
+  await page.goto("/settings")
+  await expect(page.getByRole("button", { name: "Write with AI" })).toBeDisabled()
+  await expect(page.getByText("Write with AI: No uses left today. Available again in 5 h 12 min.")).toBeVisible()
+  await page.getByRole("tab", { name: "Job preferences" }).click()
+  await expect(page.getByRole("button", { name: "Suggest titles from my CV" })).toBeDisabled()
+  await page.goto("/onboarding/cv?replace=1")
+  for (const box of await page.getByRole("checkbox").all()) await box.check()
+  await expect(page.getByRole("button", { name: "Choose a file" })).toBeDisabled()
+  await expect(page.getByRole("link", { name: "Fill in manually" }).or(page.getByRole("button", { name: "Fill in manually" })).first()).toBeVisible()
 })
 
 test("limit and failure states keep saved jobs", async ({ page }) => {

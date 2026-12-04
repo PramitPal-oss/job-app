@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
+import { useAiAllowance } from "@/features/ai/use-ai-allowance"
 import { errorMessage } from "@/features/auth/messages"
 import { ApiError } from "@/lib/api/client"
 import { uploadCv } from "@/lib/api/endpoints"
@@ -37,7 +38,8 @@ export function CvUpload() {
   const [progress, setProgress] = React.useState(0)
   const [error, setError] = React.useState<{ message: string; unreadable: boolean } | null>(null)
   const abort = React.useRef<AbortController | null>(null)
-  const ready = agreed.removed && agreed.training
+  const allowance = useAiAllowance("cv")
+  const ready = agreed.removed && agreed.training && !allowance.blocked
   const busy = Boolean(file) && !error
   const profile = useProfile().data
   // Where "Back" goes: someone with a confirmed profile came here from inside the app.
@@ -56,9 +58,11 @@ export function CvUpload() {
     try {
       const { profile } = await uploadCv(chosen, setProgress, abort.current.signal)
       client.setQueryData(keys.profile, profile)
+      void allowance.refresh()
       await client.invalidateQueries({ queryKey: keys.me })
       router.push(`/onboarding/profile${suffix}`)
     } catch (err) {
+      void allowance.refresh()
       if ((err as Error).name === "AbortError") return setFile(null)
       setError({ message: errorMessage(err), unreadable: err instanceof ApiError && err.code === "CV_UNREADABLE" })
       setFile(null)
@@ -146,7 +150,8 @@ export function CvUpload() {
             {!file ? (
               <>
                 <DropZone disabled={!ready} onFile={start} />
-                {!ready && <p className="text-center text-xs text-muted-foreground">Tick both boxes to upload</p>}
+                {!(agreed.removed && agreed.training) && <p className="text-center text-xs text-muted-foreground">Tick both boxes to upload</p>}
+                {allowance.message && <p className="text-center text-xs text-muted-foreground">AI CV reading: {allowance.message}</p>}
               </>
             ) : (
               <>

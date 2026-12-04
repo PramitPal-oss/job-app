@@ -4,6 +4,7 @@ import type { Env } from "./common/config/env";
 import type { Logger } from "./common/logger/logger";
 import type { Mailer } from "./common/mail/mailer";
 import type { AiClient } from "./modules/ai/ai.client";
+import { AiAllowance } from "./modules/ai/ai-allowance";
 import { AiService } from "./modules/ai/ai.service";
 import { OtpService } from "./modules/auth/otp.service";
 import { TokenService } from "./modules/auth/token.service";
@@ -48,14 +49,19 @@ export function createServices({ env, logger, db, redis, mailer, aiClient, jobPr
     maxQueries: env.JSEARCH_MAX_QUERIES,
   });
   const jobs = new JobsService(db, redis, fetcher, ai);
+  const allowance = new AiAllowance(redis, ai, {
+    limits: { cv: env.AI_CV_DAILY_LIMIT, summary: env.AI_SUMMARY_DAILY_LIMIT, titles: env.AI_TITLES_DAILY_LIMIT },
+    cooldownSeconds: env.AI_COOLDOWN_SECONDS,
+  });
   return {
     otp: new OtpService(redis, mailer, env.OTP_HMAC_SECRET),
     tokens: new TokenService(db, env.JWT_SECRET),
     users: new UsersService(db),
-    profiles: new ProfileService(db, ai, scoring),
+    profiles: new ProfileService(db, ai, scoring, allowance),
     preferences: new PreferencesService(db, scoring),
     jobs,
-    suggestions: new SuggestionsService(db, redis, ai),
+    suggestions: new SuggestionsService(db, redis, ai, allowance),
+    allowance,
     refresh: new RefreshService(db, redis, fetcher, scoring, queue, env.REFRESH_COOLDOWN_SECONDS),
     tracking: new TrackingService(db, jobs),
   };

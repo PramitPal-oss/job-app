@@ -113,6 +113,7 @@ export const handlers = [
     save()
     return HttpResponse.json({ profile: state.profile })
   }),
+  http.post(url("/profile/summary/ai"), () => HttpResponse.json({ options: ["Full stack engineer building TypeScript and React apps, who cut load time by 40%.", "TypeScript developer with 3 years across React and Node.js."] })),
   http.post(url("/profile/confirm"), () => {
     if (!state.profile) return fail(404, "PROFILE_NOT_FOUND", "No profile yet")
     state.profile.confirmedAt = new Date().toISOString()
@@ -150,6 +151,13 @@ export const handlers = [
 
   http.post(url("/suggestions/titles/ai"), () => HttpResponse.json({ titles: ["Backend Developer", "AI Engineer"], cached: false })),
   http.get(url("/suggestions/skills"), () => HttpResponse.json({ basedOn: 12, skills: [{ skill: "AWS", count: 5 }, { skill: "Kafka", count: 2 }] })),
+
+  // Scenario "ai-spent": every AI button is used up for today.
+  http.get(url("/ai/limits"), () => {
+    const spent = scenario() === "ai-spent"
+    const feature = (limit: number) => ({ used: spent ? limit : 1, limit, cooldown: 0 })
+    return HttpResponse.json({ resetsIn: 5 * 3600 + 12 * 60, appLimitReached: false, features: { cv: feature(5), summary: feature(5), titles: feature(3) } })
+  }),
 
   http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences, queriesPerRefresh: 6 })),
   http.put(url("/preferences"), async ({ request }) => {

@@ -79,7 +79,8 @@ export function TrackedList({ status }: { status: TrackedStatus }) {
                   {i > 0 && <ItemSeparator className="my-0" />}
                   <Item
                     role="listitem"
-                    className={cn("cursor-pointer rounded-none hover:bg-accent", job.id === selectedId && "bg-accent ring-2 ring-brand ring-inset")}
+                    // The end rows follow the box's inner curve, so the selected ring isn't clipped.
+                    className={cn("cursor-pointer rounded-none first:rounded-t-[calc(var(--radius-xl)-1px)] last:rounded-b-[calc(var(--radius-xl)-1px)] hover:bg-accent", job.id === selectedId && "bg-accent ring-2 ring-brand ring-inset")}
                     // The whole row opens the details; the title button does it for keyboards.
                     onClick={(e) => {
                       if (!(e.target as HTMLElement).closest("a, button")) openJob(job.id)

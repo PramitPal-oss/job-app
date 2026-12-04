@@ -1,6 +1,6 @@
 import { api, uploadFile } from "./client"
 import type {
-  City, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
+  AiLimits, City, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
 } from "./types"
 
 export function filterParams(filters: Partial<JobFilters>) {
@@ -31,6 +31,7 @@ export const getProfile = () =>
     }
   )
 export const saveProfile = (input: ProfileInput) => api<{ profile: Profile }>("/profile", { method: "PUT", body: input })
+export const writeSummaryWithAi = () => api<{ options: string[] }>("/profile/summary/ai", { method: "POST" }).then((r) => r.options)
 export const confirmProfile = () => api<{ profile: Profile }>("/profile/confirm", { method: "POST" })
 export const deleteCv = () => api<{ profile: Profile }>("/profile/cv", { method: "DELETE" })
 export const deleteProfile = () => api("/profile", { method: "DELETE" })
@@ -45,6 +46,7 @@ export const suggestTitles = (q: string) => api<{ titles: TitleSuggestion[] }>(`
 export const getSearchLimits = () => api<{ queriesPerRefresh: number }>("/preferences").then((r) => r.queriesPerRefresh)
 
 export const suggestTitlesWithAi = () => api<{ titles: string[]; cached: boolean }>("/suggestions/titles/ai", { method: "POST" })
+export const getAiLimits = () => api<AiLimits>("/ai/limits")
 export const getMarketSkills = () => api<MarketSkills>("/suggestions/skills")
 
 export const getPreferences = () => api<{ preferences: Preferences }>("/preferences").then((r) => r.preferences)

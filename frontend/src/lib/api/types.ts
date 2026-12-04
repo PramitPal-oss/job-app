@@ -27,6 +27,8 @@ export type Profile = ProfileInput & {
 }
 
 export type City = { name: string; state: string }
+export type AiFeature = "cv" | "summary" | "titles"
+export type AiLimits = { resetsIn: number; appLimitReached: boolean; features: Record<AiFeature, { used: number; limit: number; cooldown: number }> }
 export type TitleSuggestion = { title: string; count: number }
 export type MarketSkills = { basedOn: number; skills: { skill: string; count: number }[] }
 

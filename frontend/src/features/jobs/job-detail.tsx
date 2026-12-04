@@ -78,7 +78,9 @@ export function JobDetail({ job, full, offline, onClose, onOpenLink, onApply, on
         <MetaPills job={job} />
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+      {/* `relative` keeps screen-reader-only text (position: absolute) inside this scroll box.
+          Without it, a long description stretched the whole page. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
         {job.possibleDuplicateOf && (
           <div className="pb-5">
             <DuplicateNote id={job.possibleDuplicateOf} />

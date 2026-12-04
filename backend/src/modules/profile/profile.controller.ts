@@ -16,6 +16,9 @@ export function profileController(profiles: ProfileService) {
     async update(req: Request, res: Response) {
       res.json({ profile: await profiles.update(userId(req), profileInputSchema.parse(req.body)) });
     },
+    async summaryOptions(req: Request, res: Response) {
+      res.json({ options: await profiles.summaryOptions(userId(req)) });
+    },
     async confirm(req: Request, res: Response) {
       res.json({ profile: await profiles.confirm(userId(req)) });
     },

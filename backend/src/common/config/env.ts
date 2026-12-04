@@ -37,6 +37,11 @@ const schema = z
     GEMINI_EMBEDDING_DAILY_LIMIT: int(100, 0),
     AI_SCORE_TOP_N: int(30, 0),
     /** Keep below the model's per-minute limit (see AI Studio > Rate limit). */
+    /** Per person per day, for the buttons that use AI. Leave room in GEMINI_DAILY_LIMIT for job scoring. */
+    AI_CV_DAILY_LIMIT: int(5, 0),
+    AI_SUMMARY_DAILY_LIMIT: int(5, 0),
+    AI_TITLES_DAILY_LIMIT: int(3, 0),
+    AI_COOLDOWN_SECONDS: int(30, 0),
     AI_REQUESTS_PER_MINUTE: int(10),
     /** How long to wait after Google says "slow down". */
     AI_BUSY_WAIT_SECONDS: int(60, 0),

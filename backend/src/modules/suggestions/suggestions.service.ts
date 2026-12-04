@@ -2,6 +2,7 @@ import type { Redis } from "ioredis";
 import type { DataSource } from "typeorm";
 import { z } from "zod";
 import { AppError } from "../../common/errors/app-error";
+import type { AiAllowance } from "../ai/ai-allowance";
 import type { AiService } from "../ai/ai.service";
 import { Profile } from "../profile/entities/profile.entity";
 import { marketSkills } from "./market-skills";
@@ -21,6 +22,7 @@ export class SuggestionsService {
     private readonly db: DataSource,
     private readonly redis: Redis,
     private readonly ai: AiService,
+    private readonly allowance: AiAllowance,
   ) {}
 
   /** Type-ahead: built-in list plus the user's own results. Free. */
@@ -51,7 +53,8 @@ export class SuggestionsService {
       projects: profile.projects.map((p) => p.technologies),
     });
     const marker = "profile-data";
-    const result = await this.ai.generate(userId, aiTitlesSchema, SYSTEM, `<${marker}>\n${facts}\n</${marker}>`);
+    // A saved answer above costs nothing; only a real request is counted.
+    const result = await this.allowance.run(userId, "titles", () => this.ai.generate(userId, aiTitlesSchema, SYSTEM, `<${marker}>\n${facts}\n</${marker}>`));
     const unique = new Map<string, string>();
     for (const title of result.titles.map((t) => t.trim()).filter(Boolean)) {
       if (!unique.has(title.toLowerCase())) unique.set(title.toLowerCase(), title);
