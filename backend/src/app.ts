@@ -20,6 +20,7 @@ import { preferencesController } from './modules/preferences/preferences.control
 import { preferencesRoutes } from './modules/preferences/preferences.routes';
 import { profileController } from './modules/profile/profile.controller';
 import { profileRoutes } from './modules/profile/profile.routes';
+import { suggestionsRoutes } from "./modules/suggestions/suggestions.routes";
 import { trackingController } from './modules/tracking/tracking.controller';
 import { trackingRoutes } from './modules/tracking/tracking.routes';
 import { usersRoutes } from './modules/users/users.routes';
@@ -79,8 +80,9 @@ export function createApp(infra: Infrastructure, services: Services = createServ
     authRoutes(authController(services.otp, services.tokens, services.users)),
     usersRoutes(auth, services.users),
     locationsRoutes(auth),
+    suggestionsRoutes(auth, db),
     profileRoutes(auth, profileController(services.profiles), redis, env.CV_MAX_BYTES),
-    preferencesRoutes(auth, preferencesController(services.preferences)),
+    preferencesRoutes(auth, preferencesController(services.preferences, env.JSEARCH_MAX_QUERIES)),
     trackingRoutes(auth, trackingController(services.tracking)),
     jobsRoutes(auth, jobsController(services.jobs, services.refresh)),
   );

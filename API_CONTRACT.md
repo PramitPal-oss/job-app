@@ -21,6 +21,7 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | DELETE /profile | | 204 |
 | GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
 | GET /locations/cities?q= | | `{country: "IN", cities: [{name, state}]}` (max 20) |
+| GET /suggestions/titles?q= | | `{titles: [{title, count}]}` (max 8; count = in your jobs) |
 | GET /jobs | `search, location, workMode, source, postedWithin (24h,3d,7d,30d), sort (best,newest), cursor, limit` | `{items, nextCursor, meta}` |
 | GET /jobs/counts | | `{jobs, applied, dismissed}` (navigation badges) |
 | GET /jobs/facets | same filters as GET /jobs | `{total, locations, workModes, sources}`, each `[{value, count}]` |
@@ -32,7 +33,8 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 
 `profile` = `{skills, yearsExperience, titles, workHistory[{company,title,location?,start?,end?,summary?}], education[{institution,degree,location?,start?,end?,grade?}], projects[{name,technologies?,description?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
 
-Preferences need at least one city in `locations`. City data: GeoNames, CC BY 4.0.
+Preferences need at least one city in `locations` and allow up to 3 titles. `GET /preferences` also returns
+`queriesPerRefresh`; refreshes rotate through every title and city pair. City data: GeoNames, CC BY 4.0.
 
 Work `summary` and project `description` hold one bullet point per line.
 
@@ -50,5 +52,5 @@ A refresh runs in the background: after 202, poll `GET /jobs` while `meta.refres
 ## Error codes
 `VALIDATION_ERROR, INVALID_JSON, CSRF_REJECTED, UNAUTHENTICATED, NOT_FOUND, RATE_LIMITED, RESEND_TOO_SOON,
 OTP_INVALID, OTP_EXPIRED, TOO_MANY_ATTEMPTS, EMAIL_FAILED, PROFILE_NOT_FOUND, PROFILE_NOT_CONFIRMED,
-INVALID_UPLOAD, FILE_TOO_LARGE, UNSUPPORTED_FILE, CV_UNREADABLE, AI_UNAVAILABLE, AI_LIMIT_REACHED,
+INVALID_UPLOAD, FILE_TOO_LARGE, UNSUPPORTED_FILE, CV_UNREADABLE, AI_UNAVAILABLE, AI_LIMIT_REACHED, AI_BUSY,
 SEARCH_LIMIT_REACHED, REFRESH_COOLDOWN, INVALID_CURSOR, JOB_NOT_FOUND, PAYLOAD_TOO_LARGE, INTERNAL_ERROR`

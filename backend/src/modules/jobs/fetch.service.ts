@@ -1,3 +1,4 @@
+import type { Redis } from "ioredis";
 import type { DataSource } from "typeorm";
 import type { Logger } from "../../common/logger/logger";
 import { Preference } from "../preferences/entities/preference.entity";
@@ -9,10 +10,18 @@ import type { JobProvider, SearchQuery } from "./providers/job-provider";
 export type FetchOptions = { monthlyLimit: number; pagesPerQuery: number; maxQueries: number };
 export type FetchResult = { requests: number; newJobs: number; failed: boolean; limitReached: boolean };
 
-/** titles x locations, capped. */
-export function buildQueries(titles: string[], locations: string[], max: number): SearchQuery[] {
+/**
+ * Every title x location pair, ordered so that the first few already cover every title:
+ * all titles in the first city, then all titles in the second, and so on.
+ */
+export function buildQueries(titles: string[], locations: string[]): SearchQuery[] {
   const places = locations.length ? locations : [null];
-  return titles.flatMap((title) => places.map((location) => ({ title, location }))).slice(0, max);
+  return places.flatMap((location) => titles.map((title) => ({ title, location })));
+}
+
+/** The next `max` queries from `offset`, wrapping around. */
+export function takeFrom<T>(queries: T[], offset: number, max: number): T[] {
+  return Array.from({ length: Math.min(max, queries.length) }, (_, i) => queries[(offset + i) % queries.length]!);
 }
 
 export class FetchService {
@@ -20,6 +29,7 @@ export class FetchService {
     private readonly db: DataSource,
     private readonly providers: JobProvider[],
     private readonly quota: QuotaService,
+    private readonly redis: Redis,
     private readonly ingest: IngestService,
     private readonly logger: Logger,
     readonly options: FetchOptions,
@@ -33,7 +43,13 @@ export class FetchService {
     const prefs = await this.db.getRepository(Preference).findOneBy({ userId });
     const profile = await this.db.getRepository(Profile).findOneBy({ userId });
     const titles = prefs?.titles.length ? prefs.titles : (profile?.titles ?? []);
-    const queries = buildQueries(titles, prefs?.locations ?? [], this.options.maxQueries);
+    const all = buildQueries(titles, prefs?.locations ?? []);
+    // Continue where the last refresh stopped, so no combination is skipped for good.
+    const offsetKey = `jobs:offset:${userId}`;
+    const offset = Number(await this.redis.get(offsetKey)) || 0;
+    const queries = takeFrom(all, offset, this.options.maxQueries);
+    let done = 0;
+    const advance = () => this.redis.set(offsetKey, all.length ? (offset + done) % all.length : 0);
     const result: FetchResult = { requests: 0, newJobs: 0, failed: false, limitReached: false };
 
     for (const provider of this.providers) {
@@ -47,6 +63,7 @@ export class FetchService {
           // Stop before the free limit. Saved jobs keep being served.
           if (!(await this.quota.tryConsume(userId, provider.name, monthPeriod(), this.options.monthlyLimit))) {
             result.limitReached = true;
+            await advance();
             return result;
           }
           result.requests += 1;
@@ -57,13 +74,16 @@ export class FetchService {
           } catch (err) {
             this.logger.warn({ err, provider: provider.name }, "job search failed");
             result.failed = true;
-            // Don't burn quota on a provider that is erroring.
+            // Don't burn quota on a provider that is erroring. The failed query is retried next time.
+            await advance();
             return result;
           }
           if (!cursor) break;
         }
+        done += 1;
       }
     }
+    await advance();
     return result;
   }
 }

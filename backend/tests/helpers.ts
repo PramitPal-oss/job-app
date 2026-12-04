@@ -71,6 +71,8 @@ export async function createHarness(envOverrides: Record<string, string> = {}) {
     MAIL_FROM: "t@example.com",
     GEMINI_MODEL: "m",
     GEMINI_EMBEDDING_MODEL: "e",
+    AI_REQUESTS_PER_MINUTE: "600000",
+    AI_BUSY_WAIT_SECONDS: "0",
     ...envOverrides,
   });
   const db = await createDataSource(env.DATABASE_URL).initialize();

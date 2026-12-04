@@ -98,7 +98,7 @@ export function LocationFields({ control }: { control: Control<PreferencesFormVa
             {fieldState.error ? (
               <FieldError>{fieldState.error.message}</FieldError>
             ) : (
-              <FieldDescription>Each city and job title pair uses one job search. City data from GeoNames (CC BY 4.0).</FieldDescription>
+              <FieldDescription>City data from GeoNames (CC BY 4.0).</FieldDescription>
             )}
           </Field>
         )}

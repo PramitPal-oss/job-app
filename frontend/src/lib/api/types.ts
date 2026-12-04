@@ -25,6 +25,7 @@ export type Profile = ProfileInput & {
 }
 
 export type City = { name: string; state: string }
+export type TitleSuggestion = { title: string; count: number }
 
 export type Preferences = {
   titles: string[]

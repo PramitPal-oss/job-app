@@ -12,7 +12,9 @@ import { workModeLabel } from "@/lib/format"
 import type { WorkMode } from "@/lib/api/types"
 import { ChipField } from "./chip-field"
 import { LocationFields } from "./location-fields"
-import { preferencesFormSchema, type PreferencesFormValues } from "./schemas"
+import { SearchPlan } from "./search-plan"
+import { TitleField } from "./title-field"
+import { MAX_TITLES, preferencesFormSchema, type PreferencesFormValues } from "./schemas"
 
 type Props = {
   defaultValues: PreferencesFormValues
@@ -30,7 +32,7 @@ export function PreferencesForm({ defaultValues, onSubmit, footer }: Props) {
       <Card>
         <CardContent>
           <FieldGroup>
-            <ChipField control={form.control} name="titles" label="Job titles to search for" placeholder="Add a title" />
+            <TitleField control={form.control} name="titles" id="search-titles" label="Job titles to search for" max={MAX_TITLES} help={`Up to ${MAX_TITLES}. Short, common titles find more jobs.`} />
             <ChipField control={form.control} name="skills" label="Skills to match" placeholder="Add a skill" help="Pre-filled from your profile. Remove any you don't want to be matched on." />
             <div className="grid gap-5 sm:grid-cols-2">
               <FieldSet>
@@ -61,6 +63,7 @@ export function PreferencesForm({ defaultValues, onSubmit, footer }: Props) {
               />
             </div>
             <LocationFields control={form.control} />
+            <SearchPlan control={form.control} />
             <ChipField control={form.control} name="excludeWords" label="Words to exclude" placeholder="Add a word" exclude help="Jobs with these words in the title or description are hidden." />
           </FieldGroup>
         </CardContent>

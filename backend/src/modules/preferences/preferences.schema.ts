@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { list } from "../../common/validation/fields";
 
+/** Each title costs a search per city, so a few good ones work best. */
+export const MAX_TITLES = 3;
+
 const years = z.number().int().min(0).max(60).nullable();
 
 export const preferencesSchema = z
   .object({
-    titles: list(10),
+    titles: list(MAX_TITLES),
     skills: list(100, 60),
     minExperience: years,
     maxExperience: years,

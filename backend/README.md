@@ -52,6 +52,8 @@ Never commit `.env`.
 - **Limits**: JSearch and Gemini quotas are counted in `api_usage` and summed across users.
   Deleting a user removes their counts.
 - **Scoring**: rules first (0-100), then AI for the best `AI_SCORE_TOP_N` per day, cached per profile version.
+  AI requests are spaced to `AI_REQUESTS_PER_MINUTE`; a short "too many requests" is retried, and only a
+  per-day quota error pauses AI until tomorrow.
   Preferences and profile edits re-run the rules immediately.
 - **Embeddings**: `EMBEDDINGS_ENABLED=true` only reorders which jobs get AI scored.
 

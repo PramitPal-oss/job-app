@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/features/auth/messages"
 import { startCooldown } from "@/features/jobs/cooldown"
 import { PreferencesForm } from "@/features/profile/preferences-form"
-import { toPreferencesForm, toPreferencesInput, type PreferencesFormValues } from "@/features/profile/schemas"
+import { MAX_TITLES, toPreferencesForm, toPreferencesInput, type PreferencesFormValues } from "@/features/profile/schemas"
 import { refreshJobs, savePreferences } from "@/lib/api/endpoints"
 import { usePreferences, useProfile } from "@/lib/api/queries"
 import { PageIntro } from "./onboarding-shell"
@@ -41,7 +41,7 @@ export function PreferencesStep() {
   const saved = preferences.data
   const defaults = saved && {
     ...saved,
-    titles: saved.titles.length ? saved.titles : (profile.data?.titles ?? []),
+    titles: saved.titles.length ? saved.titles : (profile.data?.titles ?? []).slice(0, MAX_TITLES),
     skills: saved.skills.length ? saved.skills : (profile.data?.skills ?? []),
   }
 

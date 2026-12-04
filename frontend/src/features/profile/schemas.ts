@@ -50,9 +50,11 @@ export const toProfileInput = (v: ProfileFormValues): ProfileInput => ({
   projects: v.projects.map(compact),
 })
 
+export const MAX_TITLES = 3
+
 export const preferencesFormSchema = z
   .object({
-    titles: z.array(z.string()).min(1, "Add at least one job title to search for.").max(10, "Use up to 10 titles."),
+    titles: z.array(z.string()).min(1, "Add at least one job title to search for.").max(MAX_TITLES, "Use up to 3 titles. Remove one to continue."),
     skills: z.array(z.string()),
     minExperience: years,
     maxExperience: years,

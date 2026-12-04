@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { searchCities } from "../../src/modules/locations/locations.service";
+import { baseTitle, suggestTitles } from "../../src/modules/suggestions/titles";
+import { fromTooManyRequests } from "../../src/modules/ai/ai.errors";
 import { shapeOnly } from "../../src/modules/ai/ai.service";
 import { aiProfileSchema } from "../../src/modules/profile/profile.schema";
 import { compareKeys, normalizedKey } from "../../src/modules/jobs/dedupe";
-import { buildQueries } from "../../src/modules/jobs/fetch.service";
+import { buildQueries, takeFrom } from "../../src/modules/jobs/fetch.service";
 import { createJSearchProvider, mapJSearchJob } from "../../src/modules/jobs/providers/jsearch.provider";
 import { basicScore, mentions, requiredExperience, type Candidate } from "../../src/modules/jobs/scoring";
 import { assertSafeZip, scrubIdentifiers } from "../../src/modules/profile/cv.parser";
@@ -109,9 +111,23 @@ describe("JSearch", () => {
     expect(init.headers).toEqual({ "x-api-key": "k" });
   });
 
-  it("caps titles x locations", () => {
-    expect(buildQueries(["a", "b"], ["x", "y"], 3)).toHaveLength(3);
-    expect(buildQueries(["a"], [], 6)).toEqual([{ title: "a", location: null }]);
+  it("rotates through every title and city, covering all titles first", () => {
+    const all = buildQueries(["a", "b", "c"], ["w", "x", "y", "z"]);
+    expect(all).toHaveLength(12);
+    const first = takeFrom(all, 0, 6);
+    expect(new Set(first.map((q) => q.title)).size).toBe(3);
+    const second = takeFrom(all, 6, 6);
+    expect(new Set([...first, ...second].map((q) => `${q.title}|${q.location}`)).size).toBe(12);
+    expect(takeFrom(all, 10, 4)).toEqual([all[10], all[11], all[0], all[1]]);
+    expect(takeFrom(buildQueries(["a"], []), 5, 6)).toEqual([{ title: "a", location: null }]);
+  });
+});
+
+describe("Gemini 429s", () => {
+  it("only treats a per-day quota as the daily limit", () => {
+    expect(fromTooManyRequests('{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}').code).toBe("AI_LIMIT_REACHED");
+    expect(fromTooManyRequests('{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}').code).toBe("AI_BUSY");
+    expect(fromTooManyRequests("Resource has been exhausted").code).toBe("AI_BUSY");
   });
 });
 
@@ -131,6 +147,26 @@ describe("city search", () => {
     expect(searchCities("gurgaon")[0]!.name).toBe("Gurugram");
     expect(searchCities("zzzzz")).toEqual([]);
     expect(searchCities("a")).toHaveLength(20);
+  });
+});
+
+describe("title suggestions", () => {
+  it("strips levels and extra text from listing titles", () => {
+    expect(baseTitle("Sr. Full-Stack Developer II (Remote) - Payments")).toBe("Full Stack Developer");
+    expect(baseTitle("SDE2 Backend Engineer | Fintech")).toBe("Backend Engineer");
+    expect(baseTitle(".NET Developer")).toBe(".NET Developer");
+  });
+
+  it("ranks titles seen in your jobs and ignores one-off noise", () => {
+    const jobs = ["Senior React Developer", "React Developer", "Growth Wizard", "Prompt Engineer", "Prompt Engineer II"];
+    expect(suggestTitles("react", jobs)[0]).toEqual({ title: "React Developer", count: 2 });
+    expect(suggestTitles("prompt", jobs)).toEqual([{ title: "Prompt Engineer", count: 2 }]);
+    expect(suggestTitles("AI engineering", []).map((s) => s.title)).toEqual(["AI Engineer", "Generative AI Engineer"]);
+    expect(suggestTitles("web development", [])[0]!.title).toBe("Web Developer");
+    expect(suggestTitles("ai", []).every((s) => /\bAI/i.test(s.title))).toBe(true);
+    expect(suggestTitles("wizard", jobs)).toEqual([]);
+    expect(suggestTitles("fullstack", [])[0]!.title).toMatch(/Full Stack/);
+    expect(suggestTitles("", jobs)).toHaveLength(8);
   });
 });
 

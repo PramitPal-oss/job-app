@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { AiLimitError } from "../../src/modules/ai/ai.errors";
+import { AiBusyError, AiLimitError } from "../../src/modules/ai/ai.errors";
 import { createRefreshQueue, createRefreshWorker } from "../../src/modules/jobs/queue";
 import { createLogger } from "../../src/common/logger/logger";
 import { createHarness, job, onboarded, prefsBody, profileBody, type Harness } from "../helpers";
@@ -69,6 +69,35 @@ describe("quota", () => {
     const b = await onboarded(h);
     for (const u of [a, b, a, b]) await h.services.refresh.run(u.user.id);
     expect(h.provider.calls).toBe(3);
+  });
+
+  it("moves on to the remaining combinations at the next refresh", async () => {
+    const { client, user } = await onboarded(h);
+    await client.put("/preferences", { ...prefsBody, titles: ["A", "B"], locations: ["Kolkata", "Pune"] }).expect(200);
+    const seen: string[] = [];
+    h.provider.searchPage = async (q?: { title: string; location: string | null }) => {
+      seen.push(`${q!.title}@${q!.location}`);
+      return { jobs: [], cursor: null };
+    };
+    try {
+      await h.services.refresh.run(user.id); // limit 3 of 4
+      await h.db.query("DELETE FROM api_usage");
+      await h.services.refresh.run(user.id);
+      expect(seen.slice(0, 4).sort()).toEqual(["A@Kolkata", "A@Pune", "B@Kolkata", "B@Pune"]);
+    } finally {
+      delete (h.provider as { searchPage?: unknown }).searchPage;
+    }
+  });
+
+  it("suggests titles from your own jobs only", async () => {
+    const { client, user } = await onboarded(h);
+    h.provider.result = () => ({ jobs: [job(), job({ company: "Other", title: "Senior Full Stack Developer" })], cursor: null });
+    await h.services.refresh.run(user.id);
+    expect((await client.get("/suggestions/titles?q=full").expect(200)).body.titles[0]).toEqual({ title: "Full Stack Developer", count: 2 });
+    const stranger = await onboarded(h);
+    await h.db.query("DELETE FROM job_scores WHERE user_id = $1", [stranger.user.id]);
+    expect((await stranger.client.get("/suggestions/titles?q=full stack developer")).body.titles[0].count).toBe(0);
+    await client.put("/preferences", { ...prefsBody, titles: ["a", "b", "c", "d"] }).expect(400);
   });
 
   it("flags a failed fetch and stops spending quota", async () => {
@@ -204,6 +233,29 @@ describe("AI scoring", () => {
     await client.put("/profile", { ...profileBody, yearsExperience: 5 }).expect(200);
     const after = (await client.get("/jobs")).body.items;
     expect(after.every((j: { score: { kind: string } }) => j.score.kind === "basic")).toBe(true);
+  });
+
+  it("waits and retries on a per-minute limit, without switching AI off", async () => {
+    const { client, user } = await onboarded(h);
+    h.provider.result = () => ({ jobs: sample(), cursor: null });
+    let calls = 0;
+    h.ai.respond = () => {
+      if (++calls === 1) throw new AiBusyError();
+      return { score: 70, reason: "ok", matchedSkills: [], missingSkills: [] };
+    };
+    expect((await h.services.refresh.run(user.id)).aiScored).toBe(2);
+    expect(calls).toBe(3); // rejected once, then both jobs
+    expect((await client.get("/jobs")).body.meta.aiLimitReached).toBe(false);
+  });
+
+  it("gives up for now, not for the day, if the service stays busy", async () => {
+    const { client, user } = await onboarded(h);
+    h.ai.respond = () => {
+      throw new AiBusyError();
+    };
+    expect((await h.services.refresh.run(user.id)).aiScored).toBe(0);
+    expect(h.ai.calls).toHaveLength(4); // one try and three retries
+    expect((await client.get("/jobs")).body.meta.aiLimitReached).toBe(false);
   });
 
   it("falls back to basic scores when the AI limit is reached or output is invalid", async () => {

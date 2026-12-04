@@ -142,7 +142,13 @@ export const handlers = [
     return HttpResponse.json({ country: "IN", cities: cities.filter(([n]) => n!.toLowerCase().startsWith(q)).map(([name, state]) => ({ name, state })) })
   }),
 
-  http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences })),
+  http.get(url("/suggestions/titles"), ({ request }) => {
+    const q = new URL(request.url).searchParams.get("q")?.toLowerCase() ?? ""
+    const all = [["Frontend Developer", 5], ["Full Stack Developer", 2], ["Backend Developer", 0], ["React Developer", 0]] as const
+    return HttpResponse.json({ titles: all.filter(([t]) => t.toLowerCase().includes(q)).map(([title, count]) => ({ title, count })) })
+  }),
+
+  http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences, queriesPerRefresh: 6 })),
   http.put(url("/preferences"), async ({ request }) => {
     state.preferences = (await request.json()) as Preferences
     save()

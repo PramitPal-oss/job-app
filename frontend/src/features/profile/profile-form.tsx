@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegen
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ChipField } from "./chip-field"
+import { TitleField } from "./title-field"
 import { profileFormSchema, type ProfileFormValues } from "./schemas"
 
 type Props = {
@@ -147,7 +148,7 @@ export function ProfileForm({ defaultValues, onSubmit, footer }: Props) {
             <Row register={form.register} name="summary" label="Profile summary" multiline error={errors.summary} />
             <ChipField control={form.control} name="skills" label="Skills" placeholder="Add a skill and press Enter" />
             <Row register={form.register} name="yearsExperience" label="Years of experience" error={errors.yearsExperience} />
-            <ChipField control={form.control} name="titles" label="Job titles" placeholder="Add a title and press Enter" />
+            <TitleField control={form.control} name="titles" id="profile-titles" label="Job titles" max={20} help="Titles that describe you. The ones to search for are set in Job preferences." />
             <Entries name="workHistory" form={form} />
             <Entries name="education" form={form} />
             <Entries name="projects" form={form} />

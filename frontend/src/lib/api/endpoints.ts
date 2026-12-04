@@ -1,6 +1,6 @@
 import { api, uploadFile } from "./client"
 import type {
-  City, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
+  City, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
 } from "./types"
 
 export function filterParams(filters: Partial<JobFilters>) {
@@ -40,6 +40,9 @@ export async function uploadCv(file: File, onProgress: (percent: number) => void
 }
 
 export const searchCities = (q: string) => api<{ cities: City[] }>(`/locations/cities?q=${encodeURIComponent(q)}`).then((r) => r.cities)
+
+export const suggestTitles = (q: string) => api<{ titles: TitleSuggestion[] }>(`/suggestions/titles?q=${encodeURIComponent(q)}`).then((r) => r.titles)
+export const getSearchLimits = () => api<{ queriesPerRefresh: number }>("/preferences").then((r) => r.queriesPerRefresh)
 
 export const getPreferences = () => api<{ preferences: Preferences }>("/preferences").then((r) => r.preferences)
 export const savePreferences = (input: Preferences) =>

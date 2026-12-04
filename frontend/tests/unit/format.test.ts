@@ -40,5 +40,6 @@ describe("formatting and safety", () => {
     expect(toPreferencesInput(form)).toMatchObject({ minExperience: null, maxExperience: 4 })
     expect(preferencesFormSchema.safeParse({ ...form, minExperience: "9" }).success).toBe(false)
     expect(preferencesFormSchema.safeParse({ ...form, locations: [] }).success).toBe(false)
+    expect(preferencesFormSchema.safeParse({ ...form, titles: ["a", "b", "c", "d"] }).success).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import type { Env } from "../../common/config/env";
 import { EMBEDDING_DIMENSIONS } from "../../common/db/constants";
-import { AiLimitError, AiUnavailableError } from "./ai.errors";
+import { AiUnavailableError, fromTooManyRequests } from "./ai.errors";
 
 export type JsonRequest = { system: string; prompt: string; schema: unknown };
 
@@ -19,7 +19,7 @@ export function createGeminiClient(env: Env): AiClient {
     try {
       return await fn(genai);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 429) throw new AiLimitError();
+      if (err instanceof ApiError && err.status === 429) throw fromTooManyRequests(err.message);
       // The SDK error can echo the request, so it is not attached or logged.
       throw new AiUnavailableError();
     }
