@@ -4,6 +4,7 @@ import * as endpoints from "./endpoints"
 import type { TrackedStatus } from "./types"
 
 export const keys = {
+  cvReview: ["cv-review"] as const,
   me: ["me"] as const,
   profile: ["profile"] as const,
   preferences: ["preferences"] as const,

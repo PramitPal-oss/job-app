@@ -79,7 +79,7 @@ export async function api<T = void>(path: string, { method = "GET", body, signal
 }
 
 /** XMLHttpRequest, because fetch cannot report upload progress. */
-export function uploadFile<T>(path: string, file: File, onProgress: (percent: number) => void, signal: AbortSignal): Promise<T> {
+export function uploadFile<T>(path: string, file: File, onProgress: (percent: number) => void, signal: AbortSignal, fields: Record<string, string> = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open("POST", `${API_URL}${path}`)
@@ -99,6 +99,8 @@ export function uploadFile<T>(path: string, file: File, onProgress: (percent: nu
     xhr.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"))
     signal.addEventListener("abort", () => xhr.abort())
     const form = new FormData()
+    // Fields go before the file, so the server has them while it reads it.
+    for (const [name, value] of Object.entries(fields)) form.append(name, value)
     form.append("file", file)
     xhr.send(form)
   })

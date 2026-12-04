@@ -15,8 +15,8 @@ export function MobileTabBar() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 grid h-[calc(4rem+env(safe-area-inset-bottom))] grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {navItems.map(({ href, shortLabel, icon: Icon }) => {
-        const active = isActive(pathname, href)
+      {navItems.filter((item) => !("phone" in item)).map(({ href, shortLabel, icon: Icon }) => {
+        const active = isActive(pathname, href) || (href === "/settings" && isActive(pathname, "/cv-review"))
         return (
           <Link
             key={href}

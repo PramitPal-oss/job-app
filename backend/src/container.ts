@@ -8,6 +8,7 @@ import { AiAllowance } from "./modules/ai/ai-allowance";
 import { AiService } from "./modules/ai/ai.service";
 import { OtpService } from "./modules/auth/otp.service";
 import { TokenService } from "./modules/auth/token.service";
+import { CvReviewService } from "./modules/cv-review/cv-review.service";
 import { DashboardService } from "./modules/dashboard/dashboard.service";
 import { FetchService } from "./modules/jobs/fetch.service";
 import { IngestService } from "./modules/jobs/ingest.service";
@@ -51,7 +52,7 @@ export function createServices({ env, logger, db, redis, mailer, aiClient, jobPr
   });
   const jobs = new JobsService(db, redis, fetcher, ai);
   const allowance = new AiAllowance(redis, ai, {
-    limits: { cv: env.AI_CV_DAILY_LIMIT, summary: env.AI_SUMMARY_DAILY_LIMIT, titles: env.AI_TITLES_DAILY_LIMIT },
+    limits: { cv: env.AI_CV_DAILY_LIMIT, summary: env.AI_SUMMARY_DAILY_LIMIT, titles: env.AI_TITLES_DAILY_LIMIT, review: env.AI_CV_REVIEW_DAILY_LIMIT },
     cooldownSeconds: env.AI_COOLDOWN_SECONDS,
   });
   return {
@@ -66,6 +67,7 @@ export function createServices({ env, logger, db, redis, mailer, aiClient, jobPr
     refresh: new RefreshService(db, redis, fetcher, scoring, queue, env.REFRESH_COOLDOWN_SECONDS),
     tracking: new TrackingService(db, jobs),
     dashboard: new DashboardService(db, fetcher),
+    cvReview: new CvReviewService(db, ai, allowance),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { Job, Preferences, Profile } from "@/lib/api/types"
+import type { CvReview, Job, Preferences, Profile } from "@/lib/api/types"
 
 // Invented companies and .invalid links.
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
@@ -75,3 +75,15 @@ export const samplePreferences: Preferences = {
   excludeWords: ["Intern"],
   noticePeriod: "30",
 }
+
+export const sampleReview = (): CvReview => ({
+  kind: "ai",
+  reviewedAt: new Date().toISOString(),
+  summary: "Your CV shows full-stack work clearly. The biggest gain is adding results to your bullet points.",
+  good: ["Role titles and dates are in order.", "Your skills fit the roles you search for."],
+  items: [
+    { id: "i1", priority: "high", category: "Impact", source: "basic", title: "6 of 9 bullet points have no numbers", quote: "Built reusable React components for the risk dashboard.", where: null, why: "Numbers show the size of your work.", rewrite: "Built reusable React components for the risk dashboard, [the result].", done: false },
+    { id: "i2", priority: "medium", category: "Wording", source: "ai", title: "A vague verb hides what you did", quote: "Worked on the messaging module.", where: "Experience · Harbourline", why: "A specific verb shows your part.", rewrite: "Built the messaging module, used by [X] client teams.", done: false },
+  ],
+  skills: [{ label: "AWS", count: 6 }, { label: "Python", count: 3 }],
+})

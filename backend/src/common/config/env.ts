@@ -41,6 +41,7 @@ const schema = z
     AI_CV_DAILY_LIMIT: int(5, 0),
     AI_SUMMARY_DAILY_LIMIT: int(5, 0),
     AI_TITLES_DAILY_LIMIT: int(3, 0),
+    AI_CV_REVIEW_DAILY_LIMIT: int(2, 0),
     AI_COOLDOWN_SECONDS: int(30, 0),
     AI_REQUESTS_PER_MINUTE: int(10),
     /** How long to wait after Google says "slow down". */

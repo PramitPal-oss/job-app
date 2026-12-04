@@ -1,5 +1,6 @@
 "use client"
 
+import { CvReviewEntry } from "@/features/cv-review/entry"
 import { LogOutIcon, ShieldIcon, Trash2Icon, UploadIcon } from "lucide-react"
 import Link from "next/link"
 
@@ -62,6 +63,7 @@ export function DataTab({ profile, years, busy, onDeleteCv, onDeleteDetails, onL
             </div>
           ))}
         </dl>
+        <CvReviewEntry />
       </Section>
 
       <Section id="privacy" title="Privacy" help="What happens to your CV text.">

@@ -5,12 +5,12 @@ import { AiBusyError, AiLimitError } from "./ai.errors";
 import type { AiService } from "./ai.service";
 
 /** The buttons a person can press that spend an AI request. Background job scoring has its own cap. */
-export const AI_FEATURES = ["cv", "summary", "titles"] as const;
+export const AI_FEATURES = ["cv", "summary", "titles", "review"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export type AllowanceOptions = { limits: Record<AiFeature, number>; cooldownSeconds: number };
 
-const LABEL: Record<AiFeature, string> = { cv: "CV reading", summary: "AI summary writing", titles: "AI title suggestions" };
+const LABEL: Record<AiFeature, string> = { cv: "CV reading", summary: "AI summary writing", titles: "AI title suggestions", review: "CV reviews" };
 const LOCK_SECONDS = 120;
 
 /** Same day boundary as the usage counters (UTC). */
@@ -39,7 +39,7 @@ export class AiAllowance {
    * The use is counted before the call (parallel clicks can't slip through) and returned if Google
    * never accepted the request.
    */
-  async run<T>(userId: string, feature: AiFeature, action: () => Promise<T>): Promise<T> {
+  async run<T>(userId: string, feature: AiFeature, action: () => Promise<T>, { refundFailures = false } = {}): Promise<T> {
     const { used, lock, cooldown } = this.keys(userId, feature);
     const wait = await this.redis.ttl(cooldown);
     if (wait > 0) throw new AppError(429, "AI_COOLDOWN", "Wait a moment before using AI again.", wait);
@@ -58,8 +58,9 @@ export class AiAllowance {
         await this.cool(cooldown);
         return result;
       } catch (err) {
-        if (err instanceof AiLimitError || err instanceof AiBusyError) await this.redis.decr(used);
-        else await this.cool(cooldown);
+        const neverAccepted = err instanceof AiLimitError || err instanceof AiBusyError;
+        if (neverAccepted || refundFailures) await this.redis.decr(used);
+        if (!neverAccepted) await this.cool(cooldown);
         throw err;
       }
     } finally {

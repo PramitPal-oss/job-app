@@ -327,6 +327,39 @@ test("phone, dark: tab bar, filter sheet, full-screen details, delete data", asy
   await expect(page).toHaveURL(/\/onboarding\/cv/)
 })
 
+test("CV review: consent, review, mark done, delete", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("textbox", { name: "6-digit code" }).fill("123456")
+  await onboard(page)
+
+  await page.getByRole("link", { name: "CV review", exact: true }).click()
+  const submit = page.getByRole("button", { name: "Review my CV" })
+  await expect(submit).toBeDisabled()
+  await shot(page, "cv-upload")
+  await accessible(page, "cv-upload")
+  await page.getByLabel("CV file").setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 sample") })
+  await expect(submit).toBeDisabled()
+  await page.getByRole("checkbox").check()
+  await submit.click()
+
+  await expect(page.getByRole("region", { name: "Summary" })).toBeVisible()
+  await expect(page.getByText("1 of 2 reviews left today")).toBeVisible()
+  await shot(page, "cv-results")
+  await accessible(page, "cv-results")
+  await page.getByRole("button", { name: /^Mark as done: 6 of 9/ }).click()
+  await expect(page.getByRole("progressbar", { name: "Improvements done" })).toHaveAttribute("aria-valuenow", "1")
+  await page.reload()
+  await expect(page.getByRole("article", { name: /^Done: 6 of 9/ })).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await shot(page, "cv-phone")
+
+  await page.getByRole("button", { name: "Delete review" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete review" }).click()
+  await expect(page.getByRole("heading", { name: "Upload your CV" })).toBeVisible()
+})
+
 test("AI buttons are disabled with a reset time once used up", async ({ page }) => {
   await signIn(page)
   await page.getByRole("textbox", { name: "6-digit code" }).fill("123456")

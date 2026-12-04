@@ -1,6 +1,6 @@
 import { api, uploadFile } from "./client"
 import type { Dashboard,
-  AiLimits, City, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
+  AiLimits, City, CvReview, MarketSkills, TitleSuggestion, JobCounts, JobFacets, JobFilters, JobList, Job, Preferences, Profile, ProfileInput, TrackedJob, TrackedStatus, User,
 } from "./types"
 
 export function filterParams(filters: Partial<JobFilters>) {
@@ -39,6 +39,14 @@ export async function uploadCv(file: File, onProgress: (percent: number) => void
   await getMe() // renews an expired session before the upload starts
   return uploadFile<{ profile: Profile; notice: string }>("/profile/cv", file, onProgress, signal)
 }
+
+export const getCvReview = () => api<{ review: CvReview | null }>("/cv-review").then((r) => r.review)
+export async function reviewCv(file: File, onProgress: (percent: number) => void, signal: AbortSignal) {
+  await getMe() // renews an expired session before the upload starts
+  return uploadFile<{ review: CvReview }>("/cv-review", file, onProgress, signal, { consent: "true" }).then((r) => r.review)
+}
+export const markReviewItem = (id: string, done: boolean) => api(`/cv-review/items/${id}`, { method: "PUT", body: { done } })
+export const deleteCvReview = () => api("/cv-review", { method: "DELETE" })
 
 export const searchCities = (q: string) => api<{ cities: City[] }>(`/locations/cities?q=${encodeURIComponent(q)}`).then((r) => r.cities)
 

@@ -1,3 +1,4 @@
+import { markDoneSchema, reviewResponseSchema } from "../../modules/cv-review/cv-review.schema";
 import { dashboardSchema } from "../../modules/dashboard/dashboard.schema";
 import { z } from "zod";
 import { healthPaths } from "../../modules/health/health.openapi";
@@ -116,6 +117,12 @@ const apiPaths = {
     get: operation({ tag: "Preferences", summary: "Get preferences", responses: { 200: ok("Preferences", preferences) } }),
     put: operation({ tag: "Preferences", summary: "Replace preferences", request: body(preferencesSchema), responses: { 200: ok("Preferences", preferences), 400: fail("Invalid input") } }),
   },
+  "/cv-review": {
+    get: operation({ tag: "CV review", summary: "The saved review, or null", responses: { 200: ok("Review", toSchema(reviewResponseSchema)) } }),
+    post: operation({ tag: "CV review", summary: "Review a CV (one AI request). The file is not stored. Free-tier AI may train on the text.", request: { required: true, content: { "multipart/form-data": { schema: { type: "object", required: ["file", "consent"], properties: { file: { type: "string", format: "binary", description: "PDF or DOCX" }, consent: { type: "string", enum: ["true"] } } } } } }, responses: { 201: ok("Review (basic checks only if AI is down)", toSchema(reviewResponseSchema)), 400: fail("Consent or file missing"), 413: fail("Too large"), 415: fail("Not a PDF or DOCX"), 422: fail("CV_UNREADABLE"), 503: fail("AI_UNAVAILABLE and your full review was kept") } }),
+    delete: operation({ tag: "CV review", summary: "Delete the saved review", responses: { 204: ok("Deleted") } }),
+  },
+  "/cv-review/items/{id}": { put: operation({ tag: "CV review", summary: "Mark a suggestion done or not", parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], request: body(markDoneSchema), responses: { 204: ok("Saved"), 404: fail("Not found") } }) },
   "/dashboard": { get: operation({ tag: "Dashboard", summary: "Search progress and what to do next, counted from saved data", responses: { 200: ok("Dashboard", toSchema(dashboardSchema)), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs": { get: operation({ tag: "Jobs", summary: "Matched jobs", parameters: listParameters, responses: { 200: ok("Page of jobs", toSchema(jobListSchema)), 400: fail("Invalid query"), 409: fail("PROFILE_NOT_CONFIRMED") } }) },
   "/jobs/counts": { get: operation({ tag: "Jobs", summary: "Counts for the navigation", responses: { 200: ok("Counts", toSchema(jobCountsSchema)) } }) },

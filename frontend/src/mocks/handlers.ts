@@ -1,8 +1,8 @@
 import { delay, http, HttpResponse } from "msw"
 
 import { API_URL } from "@/lib/api/client"
-import type { Job, Preferences, Profile, ProfileInput } from "@/lib/api/types"
-import { sampleJobs, samplePreferences, sampleProfile } from "./data"
+import type { CvReview, Job, Preferences, Profile, ProfileInput } from "@/lib/api/types"
+import { sampleJobs, sampleReview, samplePreferences, sampleProfile } from "./data"
 
 /**
  * In-memory stand-in for the API. Code 123456 signs in; 000000 is "expired".
@@ -15,6 +15,8 @@ type State = {
   profile: Profile | null
   preferences: Preferences
   jobs: Job[]
+  review?: CvReview | null
+  reviews?: number
   status: Record<string, { status: "applied" | "dismissed"; markedAt: string }>
 }
 
@@ -156,7 +158,26 @@ export const handlers = [
   http.get(url("/ai/limits"), () => {
     const spent = scenario() === "ai-spent"
     const feature = (limit: number) => ({ used: spent ? limit : 1, limit, cooldown: 0 })
-    return HttpResponse.json({ resetsIn: 5 * 3600 + 12 * 60, appLimitReached: false, features: { cv: feature(5), summary: feature(5), titles: feature(3) } })
+    return HttpResponse.json({ resetsIn: 5 * 3600 + 12 * 60, appLimitReached: false, features: { cv: feature(5), summary: feature(5), titles: feature(3), review: { used: spent ? 2 : state.reviews ?? 0, limit: 2, cooldown: 0 } } })
+  }),
+
+  http.get(url("/cv-review"), () => authed() ?? HttpResponse.json({ review: state.review ?? null })),
+  http.post(url("/cv-review"), async () => {
+    await delay(300)
+    if (scenario() === "cv-unreadable") return fail(422, "CV_UNREADABLE", "We couldn't read this CV.")
+    state.review = sampleReview()
+    state.reviews = (state.reviews ?? 0) + 1
+    save()
+    return HttpResponse.json({ review: state.review }, { status: 201 })
+  }),
+  http.put(url("/cv-review/items/:id"), async ({ params, request }) => {
+    const item = state.review?.items.find((i) => i.id === params.id)
+    if (item) item.done = ((await request.json()) as { done: boolean }).done
+    return done()
+  }),
+  http.delete(url("/cv-review"), () => {
+    state.review = null
+    return done()
   }),
 
   http.get(url("/preferences"), () => authed() ?? HttpResponse.json({ preferences: state.preferences, queriesPerRefresh: 6 })),

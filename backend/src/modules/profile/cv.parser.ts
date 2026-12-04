@@ -39,18 +39,35 @@ export function scrubIdentifiers(text: string) {
     .replace(/(?<!\w)\+?\d[\d ()-]{8,}\d(?!\w)/g, (match) => (match.replace(/\D/g, "").length >= 10 ? "[phone]" : match));
 }
 
-export async function extractCvText(buffer: Buffer, mimetype: string): Promise<string> {
+/** Word lists lose their bullets as raw text, so they are put back from the document structure. */
+export function htmlToLines(html: string) {
+  return html
+    .replace(/<li[^>]*>/g, "\n• ")
+    .replace(/<\/(p|li|h[1-6]|tr|ul|ol)>|<br[^>]*>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\n\s*\n+/g, "\n");
+}
+
+/** `keepLines` preserves line breaks and bullets, which the CV review needs. */
+export async function extractCvText(buffer: Buffer, mimetype: string, { keepLines = false } = {}): Promise<string> {
   const kind = detectCvKind(buffer, mimetype);
   let text: string;
   try {
     if (kind === "docx") {
       assertSafeZip(buffer);
-      text = (await mammoth.extractRawText({ buffer })).value;
+      text = keepLines
+        ? // Images are replaced with nothing, so none are decoded into the HTML.
+          htmlToLines((await mammoth.convertToHtml({ buffer }, { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) })).value)
+        : (await mammoth.extractRawText({ buffer })).value;
     } else {
       const { extractText, getDocumentProxy } = await import("unpdf");
       const pdf = await getDocumentProxy(new Uint8Array(buffer));
       if (pdf.numPages > 15) throw unreadable();
-      text = (await extractText(pdf, { mergePages: true })).text;
+      text = keepLines ? (await extractText(pdf, { mergePages: false })).text.join("\n") : (await extractText(pdf, { mergePages: true })).text;
     }
   } catch (err) {
     // Parser errors can contain document content, so they are dropped.

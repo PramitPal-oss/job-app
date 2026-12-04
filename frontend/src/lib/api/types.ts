@@ -27,7 +27,7 @@ export type Profile = ProfileInput & {
 }
 
 export type City = { name: string; state: string }
-export type AiFeature = "cv" | "summary" | "titles"
+export type AiFeature = "cv" | "summary" | "titles" | "review"
 export type AiLimits = { resetsIn: number; appLimitReached: boolean; features: Record<AiFeature, { used: number; limit: number; cooldown: number }> }
 export type TitleSuggestion = { title: string; count: number }
 export type MarketSkills = { basedOn: number; skills: { skill: string; count: number }[] }
@@ -112,4 +112,26 @@ export type JobFilters = {
   source: string[]
   postedWithin: PostedWithin | null
   sort: "best" | "newest"
+}
+
+export type ReviewPriority = "high" | "medium" | "low"
+export type ReviewItem = {
+  id: string
+  priority: ReviewPriority
+  category: string
+  source: "ai" | "basic"
+  title: string
+  quote: string | null
+  where: string | null
+  why: string
+  rewrite: string
+  done: boolean
+}
+export type CvReview = {
+  kind: "ai" | "basic"
+  reviewedAt: string
+  summary: string | null
+  good: string[]
+  items: ReviewItem[]
+  skills: { label: string; count: number }[]
 }

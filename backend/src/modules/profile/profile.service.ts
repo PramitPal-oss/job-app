@@ -6,6 +6,7 @@ import { JobScore } from "../ai/entities/job-score.entity";
 import type { AiAllowance } from "../ai/ai-allowance";
 import type { AiService } from "../ai/ai.service";
 import type { ScoringService } from "../jobs/scoring.service";
+import { CvReview } from "../cv-review/entities/cv-review.entity";
 import { extractCvText } from "./cv.parser";
 import { Profile } from "./entities/profile.entity";
 import { writeSummaryOptions } from "./summary.ai";
@@ -133,6 +134,7 @@ export class ProfileService {
   async deleteAll(userId: string) {
     await this.db.transaction(async (m) => {
       await m.delete(JobScore, { userId });
+      await m.delete(CvReview, { userId });
       await m.delete(Profile, { userId });
     });
   }

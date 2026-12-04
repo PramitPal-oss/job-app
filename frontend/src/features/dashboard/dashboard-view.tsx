@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage } from "@/features/auth/messages"
+import { CvReviewEntry } from "@/features/cv-review/entry"
 import { getDashboard } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
 import type { Dashboard } from "@/lib/api/types"
@@ -152,6 +153,7 @@ export function DashboardView() {
             ))}
           </div>
         </div>
+        <CvReviewEntry className="md:hidden" />
         {query.data ? (
           <Content data={query.data} range={range} />
         ) : query.isError ? (
