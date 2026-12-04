@@ -23,7 +23,7 @@ export const freshState = (over: Partial<State> = {}): State => ({
   email: "you@example.com",
   attempts: 0,
   profile: null,
-  preferences: { titles: [], skills: [], minExperience: null, maxExperience: null, locations: [], workModes: [], excludeWords: [] },
+  preferences: { titles: [], skills: [], minExperience: null, maxExperience: null, locations: [], workModes: [], excludeWords: [], noticePeriod: null },
   jobs: sampleJobs(),
   status: {},
   ...over,

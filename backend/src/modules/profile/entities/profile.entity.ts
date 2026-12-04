@@ -38,6 +38,13 @@ export class Profile {
   projects!: ProjectItem[];
 
   @Column({ type: "text", nullable: true })
+  headline!: string | null;
+
+  /** Up to five starred skills; they weigh more in scoring. */
+  @Column({ name: "top_skills", type: "text", array: true, default: () => "'{}'" })
+  topSkills!: string[];
+
+  @Column({ type: "text", nullable: true })
   summary!: string | null;
 
   @Column({ type: "vector", length: EMBEDDING_DIMENSIONS, nullable: true })

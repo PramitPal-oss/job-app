@@ -33,10 +33,10 @@ describe("formatting and safety", () => {
   })
 
   it("round-trips the whole profile and converts number fields", () => {
-    const { summary, skills, titles, yearsExperience, workHistory, education, projects } = sampleProfile
-    const input = { summary, skills, titles, yearsExperience, workHistory, education, projects }
+    const { headline, topSkills, summary, skills, titles, yearsExperience, workHistory, education, projects } = sampleProfile
+    const input = { headline, topSkills, summary, skills, titles, yearsExperience, workHistory, education, projects }
     expect(toProfileInput(toProfileForm(input))).toEqual(input)
-    const form = { ...samplePreferences, minExperience: "", maxExperience: "4" }
+    const form = { ...samplePreferences, noticePeriod: "30" as const, minExperience: "", maxExperience: "4" }
     expect(toPreferencesInput(form)).toMatchObject({ minExperience: null, maxExperience: 4 })
     expect(preferencesFormSchema.safeParse({ ...form, minExperience: "9" }).success).toBe(false)
     expect(preferencesFormSchema.safeParse({ ...form, locations: [] }).success).toBe(false)

@@ -113,6 +113,20 @@ describe("profile and preferences", () => {
     await client.get("/profile").expect(404);
   });
 
+  it("stores headline, top skills and notice period, and keeps them when left out", async () => {
+    const client = await signedIn();
+    const saved = await client.put("/profile", { ...profileBody, headline: "Software Engineer", topSkills: ["react", "Cobol"] }).expect(200);
+    expect(saved.body.profile).toMatchObject({ headline: "Software Engineer", topSkills: ["react"] });
+    expect((await client.put("/profile", profileBody).expect(200)).body.profile).toMatchObject({ headline: "Software Engineer", topSkills: ["react"] });
+    expect((await client.put("/profile", { ...profileBody, skills: ["Node.js"] }).expect(200)).body.profile.topSkills).toEqual([]);
+    await client.put("/profile", { ...profileBody, topSkills: ["a", "b", "c", "d", "e", "f"] }).expect(400);
+
+    await client.put("/preferences", { ...prefsBody, noticePeriod: "30" }).expect(200);
+    const { noticePeriod: _, ...without } = prefsBody;
+    expect((await client.put("/preferences", without).expect(200)).body.preferences.noticePeriod).toBe("30");
+    await client.put("/preferences", { ...prefsBody, noticePeriod: "45" }).expect(400);
+  });
+
   it("validates and returns preferences", async () => {
     const client = await signedIn();
     expect((await client.get("/preferences").expect(200)).body.preferences.titles).toEqual([]);

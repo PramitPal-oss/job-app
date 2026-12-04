@@ -40,6 +40,8 @@ export class ProfileService {
 
   private view(p: Profile) {
     return {
+      headline: p.headline,
+      topSkills: p.topSkills,
       skills: p.skills,
       yearsExperience: p.yearsExperience,
       titles: p.titles,
@@ -73,6 +75,8 @@ export class ProfileService {
     await this.repo().save({
       userId,
       ...fromAiProfile(draft),
+      headline: null,
+      topSkills: [],
       source: "ai",
       confirmedAt: null,
       embedding: null,
@@ -87,6 +91,8 @@ export class ProfileService {
     await this.repo().save({
       userId,
       ...input,
+      // A top skill must be one of the skills.
+      topSkills: (input.topSkills ?? current?.topSkills ?? []).filter((top) => input.skills.some((s) => s.toLowerCase() === top.toLowerCase())),
       source: "manual",
       confirmedAt: current?.confirmedAt ?? null,
       cvUploadedAt: current?.cvUploadedAt ?? null,

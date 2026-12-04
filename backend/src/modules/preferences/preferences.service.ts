@@ -20,6 +20,7 @@ export class PreferencesService {
       locations: p?.locations ?? [],
       workModes: p?.workModes ?? [],
       excludeWords: p?.excludeWords ?? [],
+      noticePeriod: p?.noticePeriod ?? null,
     };
   }
 

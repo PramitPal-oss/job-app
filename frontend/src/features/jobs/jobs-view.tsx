@@ -8,7 +8,6 @@ import * as React from "react"
 import { PageHeader } from "@/components/layout/page-header"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useJobActions } from "@/features/tracking/use-job-actions"
@@ -16,10 +15,11 @@ import { errorMessage } from "@/features/auth/messages"
 import { getJob, listJobs } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
 import type { Job, JobLink } from "@/lib/api/types"
-import { useMediaQuery, useOnline } from "@/lib/hooks"
+import { useOnline } from "@/lib/hooks"
 import { JobBanners } from "./job-banners"
 import { JobCard } from "./job-card"
 import { JobDetail } from "./job-detail"
+import { JobPanel } from "./job-panel"
 import { JobsToolbar } from "./jobs-toolbar"
 import { rememberOpened } from "./opened-jobs"
 import { activeFilterCount, emptyFilters, useJobFilters } from "./use-job-filters"
@@ -47,8 +47,6 @@ export function JobsView() {
   const { filters, selectedId, setFilters, openJob, closeJob } = useJobFilters()
   const { mark } = useJobActions()
   const online = useOnline()
-  const wide = useMediaQuery("(min-width: 1100px)")
-  const phone = useMediaQuery("(max-width: 767px)")
   const refresh = useRefresh()
 
   const list = useInfiniteQuery({
@@ -158,8 +156,6 @@ export function JobsView() {
     )
   }
 
-  const detail = selected && <JobDetail job={selected} full={phone} offline={!online} onClose={closeJob} {...actions(selected)} />
-
   return (
     <div className="flex">
       <div className="min-w-0 flex-1">
@@ -183,24 +179,9 @@ export function JobsView() {
         </div>
       </div>
 
-      {wide && detail && (
-        <aside
-          aria-label="Job details"
-          className="sticky top-0 h-svh w-[480px] shrink-0 border-l shadow-lg"
-          onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && closeJob()}
-        >
-          {detail}
-        </aside>
-      )}
-      {!wide && (
-        <Sheet open={Boolean(detail)} onOpenChange={(open) => !open && closeJob()}>
-          <SheetContent side="right" showCloseButton={false} className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[480px] max-md:data-[side=right]:sm:max-w-none">
-            <SheetTitle className="sr-only">{selected?.title ?? "Job details"}</SheetTitle>
-            <SheetDescription className="sr-only">Job details</SheetDescription>
-            {detail}
-          </SheetContent>
-        </Sheet>
-      )}
+      <JobPanel open={Boolean(selected)} title={selected?.title} onClose={closeJob}>
+        {(full) => selected && <JobDetail job={selected} full={full} offline={!online} onClose={closeJob} {...actions(selected)} />}
+      </JobPanel>
     </div>
   )
 }

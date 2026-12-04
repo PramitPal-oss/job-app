@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { ArchiveXIcon, CircleCheckIcon, ExternalLinkIcon, RotateCwIcon, TriangleAlertIcon, Undo2Icon } from "lucide-react"
 import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
 
 import { PageHeader } from "@/components/layout/page-header"
@@ -13,10 +14,14 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, 
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/features/auth/messages"
+import { JobDetail } from "@/features/jobs/job-detail"
+import { JobPanel } from "@/features/jobs/job-panel"
 import { listTracked } from "@/lib/api/endpoints"
 import { keys } from "@/lib/api/queries"
 import type { TrackedStatus } from "@/lib/api/types"
 import { longDate, safeHttpUrl, workModeLabel } from "@/lib/format"
+import { useOnline } from "@/lib/hooks"
+import { cn } from "@/lib/utils"
 import { useJobActions } from "./use-job-actions"
 
 const copy = {
@@ -40,9 +45,18 @@ export function TrackedList({ status }: { status: TrackedStatus }) {
   const text = copy[status]
   const list = useQuery({ queryKey: keys.tracked(status), queryFn: () => listTracked(status) })
   const { restore } = useJobActions()
+  const online = useOnline()
+  const router = useRouter()
+  const pathname = usePathname()
+  // The open job is in the URL, as on the Jobs page, so Back closes it.
+  const selectedId = useSearchParams().get("job")
+  const selected = list.data?.find((j) => j.id === selectedId)
+  const openJob = (id: string) => router.push(`${pathname}?job=${id}`, { scroll: false })
+  const closeJob = () => router.replace(pathname, { scroll: false })
 
   return (
-    <>
+    <div className="flex">
+      <div className="min-w-0 flex-1">
       <PageHeader title={text.title} count={list.data && `${list.data.length} ${list.data.length === 1 ? "job" : "jobs"}`} />
       <div className="grid max-w-[880px] gap-4 px-4 pb-4 md:px-8 md:pb-6">
         <p className="text-muted-foreground">{text.intro}</p>
@@ -63,12 +77,23 @@ export function TrackedList({ status }: { status: TrackedStatus }) {
               return (
                 <React.Fragment key={job.id}>
                   {i > 0 && <ItemSeparator className="my-0" />}
-                  <Item role="listitem" className="rounded-none">
+                  <Item
+                    role="listitem"
+                    className={cn("cursor-pointer rounded-none hover:bg-accent", job.id === selectedId && "bg-accent ring-2 ring-brand ring-inset")}
+                    // The whole row opens the details; the title button does it for keyboards.
+                    onClick={(e) => {
+                      if (!(e.target as HTMLElement).closest("a, button")) openJob(job.id)
+                    }}
+                  >
                     <ItemMedia>
                       <CompanyTile name={job.company} className="size-8 text-xs" />
                     </ItemMedia>
                     <ItemContent className="min-w-48">
-                      <ItemTitle>{job.title}</ItemTitle>
+                      <ItemTitle>
+                        <button type="button" className="text-left underline-offset-4 hover:underline" onClick={() => openJob(job.id)}>
+                          {job.title}
+                        </button>
+                      </ItemTitle>
                       <ItemDescription>
                         {[job.company, job.location, job.workMode && workModeLabel[job.workMode], job.sources[0]?.platform, status === "dismissed" && `Dismissed ${longDate(job.markedAt)}`]
                           .filter(Boolean)
@@ -101,6 +126,26 @@ export function TrackedList({ status }: { status: TrackedStatus }) {
           </ItemGroup>
         )}
       </div>
-    </>
+      </div>
+
+      <JobPanel open={Boolean(selected)} title={selected?.title} onClose={closeJob}>
+        {(full) =>
+          selected && (
+            <JobDetail
+              job={selected}
+              full={full}
+              offline={!online}
+              onClose={closeJob}
+              // Opening a link from here never asks "Did you apply?".
+              onOpenLink={() => {}}
+              onUndo={() => {
+                closeJob()
+                restore(selected, status)
+              }}
+            />
+          )
+        }
+      </JobPanel>
+    </div>
   )
 }

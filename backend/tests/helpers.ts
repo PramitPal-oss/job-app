@@ -156,6 +156,7 @@ export const prefsBody = {
   locations: ["Kolkata"],
   workModes: ["hybrid", "remote"],
   excludeWords: ["Intern"],
+  noticePeriod: null,
 };
 
 /** Signed in, with a confirmed profile and preferences. */

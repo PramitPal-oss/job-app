@@ -68,6 +68,12 @@ describe("basic score", () => {
     expect(mentions("We use ReactJS", "React")).toBe(true);
   });
 
+  it("counts a starred skill double", () => {
+    const job = { ...posting, description: "React and AWS" };
+    const plain = basicScore(candidate, job).score;
+    expect(basicScore({ ...candidate, topSkills: ["react.js"] }, job).score).toBeGreaterThan(plain);
+  });
+
   it("treats old and new city names as one place", () => {
     const result = basicScore({ ...candidate, locations: ["Bengaluru"] }, { ...posting, location: "Bangalore, Karnataka" });
     expect(result.factors).toContainEqual({ label: "Location is in your preferences", points: 10, max: 10 });

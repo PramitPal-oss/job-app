@@ -44,7 +44,8 @@ export class ScoringService {
     if (!profile) return 0;
     const prefs = await this.db.getRepository(Preference).findOneBy({ userId });
     const candidate: Candidate = {
-      skills: prefs?.skills.length ? prefs.skills : profile.skills,
+      skills: profile.skills,
+      topSkills: profile.topSkills,
       titles: prefs?.titles.length ? prefs.titles : profile.titles,
       years: profile.yearsExperience,
       minExperience: prefs?.minExperience ?? null,
@@ -113,6 +114,7 @@ export class ScoringService {
     );
 
     const candidate = JSON.stringify({
+      topSkills: profile.topSkills,
       skills: profile.skills,
       titles: profile.titles,
       yearsExperience: profile.yearsExperience,

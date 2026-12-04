@@ -25,7 +25,12 @@ const educationItem = z.object({
 
 const projectItem = z.object({ name: text(200), technologies: z.string().trim().max(400).optional(), description: bullets });
 
+export const MAX_TOP_SKILLS = 5;
+
 export const profileInputSchema = z.object({
+  // Optional: leaving these out keeps what is stored.
+  headline: z.string().trim().max(120).nullable().optional(),
+  topSkills: list(MAX_TOP_SKILLS, 60).optional(),
   skills: list(100, 60),
   yearsExperience: z.number().min(0).max(60).nullable(),
   titles: list(20),

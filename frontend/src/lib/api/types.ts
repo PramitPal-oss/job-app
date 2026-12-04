@@ -8,6 +8,8 @@ export type EducationItem = { institution: string; degree: string; location?: st
 export type ProjectItem = { name: string; technologies?: string; description?: string }
 
 export type ProfileInput = {
+  headline: string | null
+  topSkills: string[]
   skills: string[]
   yearsExperience: number | null
   titles: string[]
@@ -36,6 +38,7 @@ export type Preferences = {
   locations: string[]
   workModes: WorkMode[]
   excludeWords: string[]
+  noticePeriod: "immediate" | "15" | "30" | "60" | "90" | null
 }
 
 export type JobLink = { platform: string; url: string }

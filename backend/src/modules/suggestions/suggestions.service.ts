@@ -3,7 +3,6 @@ import type { DataSource } from "typeorm";
 import { z } from "zod";
 import { AppError } from "../../common/errors/app-error";
 import type { AiService } from "../ai/ai.service";
-import { Preference } from "../preferences/entities/preference.entity";
 import { Profile } from "../profile/entities/profile.entity";
 import { marketSkills } from "./market-skills";
 import { suggestTitles } from "./titles";
@@ -70,7 +69,6 @@ export class SuggestionsService {
       [userId],
     );
     const profile = await this.db.getRepository(Profile).findOneBy({ userId });
-    const prefs = await this.db.getRepository(Preference).findOneBy({ userId });
-    return { basedOn: rows.length, skills: marketSkills(rows.map((r) => r.missing), [...(profile?.skills ?? []), ...(prefs?.skills ?? [])]) };
+    return { basedOn: rows.length, skills: marketSkills(rows.map((r) => r.missing), profile?.skills ?? []) };
   }
 }

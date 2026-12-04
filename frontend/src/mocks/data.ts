@@ -50,10 +50,12 @@ export const sampleJobs = (): Job[] => [
 ]
 
 export const sampleProfile: Profile = {
+  headline: "Software Engineer",
+  topSkills: ["TypeScript"],
   skills: ["TypeScript", "React", "Node.js", "PostgreSQL"],
   yearsExperience: 3,
   titles: ["Full Stack Developer"],
-  workHistory: [{ company: "Riverbend Enterprise Risk and Compliance Systems Private Limited", title: "Software Engineer", start: "Jun 2023", end: "Present", summary: "Built React dashboards." }],
+  workHistory: [{ company: "Riverbend Enterprise Risk and Compliance Systems Private Limited", title: "Software Engineer", start: "Jun 2023", end: "Present", summary: "Built React dashboards.\nCut load time by 40%.\nAdded role based access.\nMentored two developers." }],
   education: [{ institution: "Example Institute of Technology", degree: "B.Tech in Computer Science", end: "2019", grade: "8.1/10" }],
   projects: [{ name: "Todo Platform", technologies: "React, Node.js", description: "Built the API.\nContainerised with Docker." }],
   summary: "Full stack developer with 3 years of experience.",
@@ -71,4 +73,5 @@ export const samplePreferences: Preferences = {
   locations: ["Kolkata", "Remote India"],
   workModes: ["remote", "hybrid"],
   excludeWords: ["Intern"],
+  noticePeriod: "30",
 }

@@ -221,3 +221,13 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 }
+
+/* Toasts sit above the profile page's save bar instead of covering it. */
+body:has([data-savebar]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 96px !important;
+}
+@media (max-width: 767px) {
+  body:has([data-savebar]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: 160px !important;
+  }
+}

@@ -58,8 +58,7 @@ export function AiTitles({ form }: { form: Form }) {
 }
 
 /** Counted from jobs the AI already scored; costs nothing. */
-export function SkillHints({ form }: { form: Form }) {
-  const skills = useWatch({ control: form.control, name: "skills" })
+export function SkillHints({ skills, onAdd }: { skills: string[]; onAdd: (skill: string) => void }) {
   const market = useQuery({ queryKey: ["jobs", "market-skills"], queryFn: getMarketSkills })
   const missing = market.data?.skills.filter((s) => !includes(skills, s.skill)) ?? []
   if (!missing.length) return null
@@ -71,7 +70,7 @@ export function SkillHints({ form }: { form: Form }) {
       </p>
       <div className="flex flex-wrap gap-1.5">
         {missing.map(({ skill, count }) => (
-          <button key={skill} type="button" className={chip} aria-label={`Add skill ${skill}, asked in ${count} jobs`} onClick={() => form.setValue("skills", [...skills, skill], { shouldDirty: true })}>
+          <button key={skill} type="button" className={chip} aria-label={`Add skill ${skill}, asked in ${count} jobs`} onClick={() => onAdd(skill)}>
             <PlusIcon className="size-3.5" aria-hidden />
             {skill}
             <span className="font-mono text-xs text-muted-foreground">{count}</span>

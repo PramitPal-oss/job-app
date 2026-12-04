@@ -20,6 +20,8 @@ const user = toSchema(
 const profile = toSchema(
   z.object({
     profile: z.object({
+      headline: z.string().nullable(),
+      topSkills: z.array(z.string()),
       skills: z.array(z.string()),
       yearsExperience: z.number().nullable(),
       titles: z.array(z.string()),

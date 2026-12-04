@@ -16,10 +16,10 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | POST /auth/refresh, /auth/logout | | 204 |
 | GET /me | | `{user: {id, email, createdAt, profileConfirmed}}` |
 | POST /profile/cv | multipart, field `file` | 201 `{profile, notice}` |
-| GET, PUT /profile | PUT: `{skills, yearsExperience, titles, workHistory, education, projects, summary}` | `{profile}` |
+| GET, PUT /profile | PUT: `{headline?, topSkills? (max 5), skills, yearsExperience, titles, workHistory, education, projects, summary}` | `{profile}` |
 | POST /profile/confirm, DELETE /profile/cv | | `{profile}` |
 | DELETE /profile | | 204 |
-| GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords}` | `{preferences}` |
+| GET, PUT /preferences | `{titles, skills, minExperience, maxExperience, locations, workModes, excludeWords, noticePeriod?}` | `{preferences}` |
 | GET /locations/cities?q= | | `{country: "IN", cities: [{name, state}]}` (max 20) |
 | GET /suggestions/titles?q= | | `{titles: [{title, count}]}` (max 8; count = in your jobs) |
 | POST /suggestions/titles/ai | | `{titles: string[], cached}` (one AI request per profile change) |
@@ -33,7 +33,9 @@ Base: `http://localhost:4000/api/v1`. JSON. Full schemas: Swagger at `/api/docs`
 | DELETE /jobs/:id/status | | 204 |
 | GET /jobs/applied, /jobs/dismissed | | `{items}` (each with `markedAt`) |
 
-`profile` = `{skills, yearsExperience, titles, workHistory[{company,title,location?,start?,end?,summary?}], education[{institution,degree,location?,start?,end?,grade?}], projects[{name,technologies?,description?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
+Matching uses the profile's skills; `topSkills` count double. `noticePeriod` is stored only.
+
+`profile` = `{headline, topSkills, skills, yearsExperience, titles, workHistory[{company,title,location?,start?,end?,summary?}], education[{institution,degree,location?,start?,end?,grade?}], projects[{name,technologies?,description?}], summary, source, confirmedAt, profileVersion, cvUploadedAt}`
 
 Preferences need at least one city in `locations` and allow up to 3 titles. `GET /preferences` also returns
 `queriesPerRefresh`; refreshes rotate through every title and city pair. City data: GeoNames, CC BY 4.0.

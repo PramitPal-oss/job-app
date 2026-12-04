@@ -7,6 +7,9 @@ const shot = async (page: Page, name: string) => {
 }
 
 async function accessible(page: Page, name: string) {
+  // Let fades and slides finish: a half-faded toast reads as low contrast.
+  await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== "running" || x.effect?.getTiming().iterations === Infinity))
+  await page.waitForTimeout(450)
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
   const found = violations.map((v) => `${name}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary?.split("\n")[1] ?? ""}`)
   expect.soft(found).toEqual([])
@@ -75,10 +78,6 @@ async function onboard(page: Page) {
   await page.getByRole("button", { name: "Suggest titles from my CV" }).click()
   await page.getByRole("button", { name: "Add title AI Engineer" }).click()
   await expect(page.getByRole("button", { name: "Remove AI Engineer" })).toBeVisible()
-  await expect(page.getByText(/in your 12 AI-scored jobs/)).toBeVisible()
-  await page.getByRole("button", { name: "Add skill AWS, asked in 5 jobs" }).click()
-  await expect(page.getByRole("button", { name: "Remove AWS" })).toBeVisible()
-  await expect(page.getByRole("button", { name: /Add skill AWS/ })).toHaveCount(0)
   await page.getByRole("button", { name: "Remove AI Engineer" }).click()
 
   // A city is required, picked from the list; the country is fixed.
@@ -99,6 +98,7 @@ async function onboard(page: Page) {
 }
 
 test("main flow: sign in, onboard, filter, apply, undo, log out", async ({ page, context }) => {
+  test.setTimeout(90_000) // a long journey with several accessibility scans
   await page.setViewportSize({ width: 1280, height: 860 })
   // Never leave the test for the made-up job sites.
   await context.route(/example\.invalid/, (route) => route.fulfill({ body: "job page" }))
@@ -154,13 +154,81 @@ test("main flow: sign in, onboard, filter, apply, undo, log out", async ({ page,
   await expect(page.getByText("Marked applied")).toBeVisible()
   await shot(page, "applied")
   await accessible(page, "applied")
+  // Details open beside the list, with Undo in place of apply and dismiss.
+  await page.getByRole("button", { name: "Senior Frontend Engineer", exact: true }).click()
+  const applied = page.getByRole("complementary", { name: "Job details" })
+  await expect(applied.getByText("About the role")).toBeVisible()
+  await expect(applied.getByRole("button", { name: "Undo" })).toBeVisible()
+  await expect(applied.getByRole("button", { name: "Mark as applied" })).toHaveCount(0)
+  await shot(page, "applied-details")
+  await accessible(page, "applied-details")
+  await applied.getByRole("button", { name: "Close job details" }).click()
+  await expect(applied).toBeHidden()
   await page.getByRole("button", { name: "Undo Senior Frontend Engineer" }).click()
   await expect(page.getByText("Nothing here yet")).toBeVisible()
 
   await page.getByRole("link", { name: "Profile & Preferences" }).first().click()
-  await expect(page.getByRole("heading", { name: "Your CV" })).toBeVisible()
+  await expect(page.getByRole("progressbar", { name: "Profile strength" })).toBeVisible()
   await shot(page, "settings")
   await accessible(page, "settings")
+  // Nothing to save until something changes.
+  const bar = page.getByRole("region", { name: "Unsaved changes" })
+  await expect(bar).toHaveCount(0)
+
+  // Star a skill, add a market skill; edits survive switching tabs and can be discarded.
+  await page.getByRole("button", { name: "Star React", exact: true }).click()
+  await expect(page.getByRole("list", { name: "Top skills", exact: true }).getByText("React", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Add skill AWS, asked in 5 jobs" }).click()
+  await expect(page.getByRole("list", { name: "DevOps & tools skills" }).getByText("AWS")).toBeVisible()
+  await expect(bar).toBeVisible()
+  await page.getByRole("tab", { name: "Job preferences" }).click()
+  await page.getByRole("radio", { name: "60 days" }).click()
+  await shot(page, "settings-preferences")
+  await accessible(page, "settings-preferences")
+  await page.getByRole("tab", { name: "Profile" }).click()
+  await expect(page.getByRole("button", { name: "Unstar React" }).first()).toBeVisible()
+  // A toast must not cover the save bar.
+  await expect
+    .poll(async () => {
+      const toast = await page.locator("[data-sonner-toast]").first().boundingBox()
+      const box = await bar.boundingBox()
+      return !toast || !box || toast.y + toast.height <= box.y
+    })
+    .toBe(true)
+  await bar.getByRole("button", { name: "Discard" }).click()
+  await expect(page.getByRole("button", { name: "Star React", exact: true })).toBeVisible()
+  await expect(bar).toHaveCount(0)
+
+  // Edit a role and the summary, then save once.
+  const role = page.getByRole("group", { name: "Role 1" })
+  await expect(role.getByLabel("Company")).toBeHidden()
+  // The CV's points are readable without opening the editor.
+  await expect(role.getByRole("listitem")).toHaveCount(3)
+  await role.getByRole("button", { name: "Show all 4 points" }).click()
+  await expect(role.getByText("Mentored two developers.")).toBeVisible()
+  await shot(page, "experience")
+  await role.getByRole("button", { name: "Edit Software Engineer" }).click()
+  await role.getByLabel("Company").fill("New Company")
+  await page.getByRole("button", { name: "Edit summary" }).click()
+  await page.getByRole("textbox", { name: "Summary" }).fill("I build React apps.")
+  await page.getByRole("button", { name: "Done" }).last().click()
+  await shot(page, "settings-editing")
+  await accessible(page, "settings-editing")
+  await bar.getByRole("button", { name: "Save changes" }).click()
+  await expect(bar).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText("New Company")).toBeVisible()
+  await page.getByRole("tab", { name: "CV & data" }).click()
+  await shot(page, "settings-data")
+  await accessible(page, "settings-data")
+  await page.getByRole("tab", { name: "Profile" }).click()
+  // The tab bar must not scroll, even on a narrow phone.
+  const fits = () => page.getByRole("tablist").evaluate((el) => !/auto|scroll/.test(getComputedStyle(el).overflowX + getComputedStyle(el).overflowY) && el.getBoundingClientRect().right <= window.innerWidth)
+  await page.setViewportSize({ width: 360, height: 800 })
+  await expect.poll(fits).toBe(true)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await shot(page, "settings-phone")
+  await page.setViewportSize({ width: 1280, height: 860 })
   await page.getByRole("button", { name: /Your account/ }).click()
   await page.getByRole("menuitem", { name: "Log out" }).click()
   await expect(page).toHaveURL(/\/login/)
@@ -192,6 +260,7 @@ test("phone, dark: tab bar, filter sheet, full-screen details, delete data", asy
   await expect(page.getByRole("button", { name: "Back to jobs" })).toBeHidden()
 
   await page.getByRole("link", { name: "Profile", exact: true }).click()
+  await page.getByRole("tab", { name: "CV & data" }).click()
   await page.getByRole("button", { name: "Delete extracted details" }).click()
   await shot(page, "phone-confirm")
   const destroy = page.getByRole("button", { name: "Delete details" })

@@ -13,6 +13,8 @@ const required = (message: string) => line.min(1, message)
 const bullets = z.string().trim().max(6000, "Keep it under 6000 characters.")
 
 export const profileFormSchema = z.object({
+  headline: line,
+  topSkills: z.array(z.string()).max(5),
   summary: z.string().trim().max(2000, "Keep it under 2000 characters."),
   skills: z.array(z.string()).min(1, "Add at least one skill."),
   titles: z.array(z.string()).min(1, "Add at least one job title."),
@@ -31,6 +33,8 @@ const filled = <K extends string>(item: object, keys: readonly K[]) =>
 const compact = <T extends object>(item: T) => Object.fromEntries(Object.entries(item).filter(([, v]) => v !== "")) as T
 
 export const toProfileForm = (p: ProfileInput | null): ProfileFormValues => ({
+  headline: p?.headline ?? "",
+  topSkills: p?.topSkills ?? [],
   summary: p?.summary ?? "",
   skills: p?.skills ?? [],
   titles: p?.titles ?? [],
@@ -41,6 +45,8 @@ export const toProfileForm = (p: ProfileInput | null): ProfileFormValues => ({
 })
 
 export const toProfileInput = (v: ProfileFormValues): ProfileInput => ({
+  headline: v.headline || null,
+  topSkills: v.topSkills.filter((t) => v.skills.includes(t)),
   summary: v.summary || null,
   skills: v.skills,
   titles: v.titles,
@@ -61,6 +67,7 @@ export const preferencesFormSchema = z
     locations: z.array(z.string()).min(1, "Choose at least one city.").max(10, "Use up to 10 cities."),
     workModes: z.array(z.enum(["remote", "hybrid", "onsite"])),
     excludeWords: z.array(z.string()).max(30, "Use up to 30 words."),
+    noticePeriod: z.enum(["", "immediate", "15", "30", "60", "90"]),
   })
   .refine((v) => !v.minExperience || !v.maxExperience || Number(v.minExperience) <= Number(v.maxExperience), {
     path: ["maxExperience"],
@@ -70,11 +77,15 @@ export type PreferencesFormValues = z.infer<typeof preferencesFormSchema>
 
 export const toPreferencesForm = (p: Preferences): PreferencesFormValues => ({
   ...p,
+  noticePeriod: p.noticePeriod ?? "",
   minExperience: toText(p.minExperience),
   maxExperience: toText(p.maxExperience),
 })
 export const toPreferencesInput = (v: PreferencesFormValues): Preferences => ({
   ...v,
+  // Matching uses the profile's skills.
+  skills: [],
+  noticePeriod: v.noticePeriod || null,
   minExperience: toNumber(v.minExperience),
   maxExperience: toNumber(v.maxExperience),
 })

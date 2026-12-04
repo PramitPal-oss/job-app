@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeftIcon, CircleCheckIcon, CopyIcon, ExternalLinkIcon, XIcon } from "lucide-react"
+import { ArrowLeftIcon, CircleCheckIcon, CopyIcon, ExternalLinkIcon, Undo2Icon, XIcon } from "lucide-react"
 
 import { CompanyTile } from "@/components/shared/company-tile"
 import { SkillChips } from "@/components/shared/skill-chips"
@@ -44,11 +44,12 @@ type Props = {
   offline?: boolean
   onClose: () => void
   onOpenLink: (link: JobLink) => void
-  onApply: () => void
-  onDismiss: () => void
+  onApply?: () => void
+  onDismiss?: () => void
+  onUndo?: () => void
 }
 
-export function JobDetail({ job, full, offline, onClose, onOpenLink, onApply, onDismiss }: Props) {
+export function JobDetail({ job, full, offline, onClose, onOpenLink, onApply, onDismiss, onUndo }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
       <header className="grid gap-3 border-b px-4 py-4 md:px-6">
@@ -145,12 +146,21 @@ export function JobDetail({ job, full, offline, onClose, onOpenLink, onApply, on
 
       <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3 md:px-6">
         <SourcePicker links={job.sources} onOpen={onOpenLink} offline={offline} size="default" />
-        <Button variant="outline" onClick={onApply}>
-          <CircleCheckIcon aria-hidden /> Mark as applied
-        </Button>
-        <Button variant="ghost" className="ml-auto text-muted-foreground" onClick={onDismiss}>
-          <XIcon aria-hidden /> Dismiss
-        </Button>
+        {onApply && (
+          <Button variant="outline" onClick={onApply}>
+            <CircleCheckIcon aria-hidden /> Mark as applied
+          </Button>
+        )}
+        {onUndo && (
+          <Button variant="outline" onClick={onUndo}>
+            <Undo2Icon aria-hidden /> Undo
+          </Button>
+        )}
+        {onDismiss && (
+          <Button variant="ghost" className="ml-auto text-muted-foreground" onClick={onDismiss}>
+            <XIcon aria-hidden /> Dismiss
+          </Button>
+        )}
       </footer>
     </div>
   )

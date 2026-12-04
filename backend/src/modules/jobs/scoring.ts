@@ -62,6 +62,8 @@ export const mentions = (haystack: string, term: string) => spellings(term).some
 
 export type Candidate = {
   skills: string[];
+  /** Starred skills count double. */
+  topSkills?: string[];
   titles: string[];
   years: number | null;
   minExperience: number | null;
@@ -99,7 +101,11 @@ export function basicScore(candidate: Candidate, job: ScorableJob): BasicScore {
   const own = new Set(candidate.skills.map(canonicalSkill));
   const missingSkills = VOCABULARY.filter((skill) => !own.has(canonicalSkill(skill)) && mentions(text, skill));
   const asked = matchedSkills.length + missingSkills.length;
-  const skillFit = asked ? matchedSkills.length / asked : 0.5;
+  const top = new Set((candidate.topSkills ?? []).map(canonicalSkill));
+  const weight = (skill: string) => (top.has(canonicalSkill(skill)) ? 2 : 1);
+  const matchedWeight = matchedSkills.reduce((sum, s) => sum + weight(s), 0);
+  const askedWeight = matchedWeight + missingSkills.length;
+  const skillFit = askedWeight ? matchedWeight / askedWeight : 0.5;
 
   const needed = requiredExperience(text);
   const years = candidate.years;
